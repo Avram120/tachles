@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"ProfessionalService","name":"תכל'ס","alternateName":"תכל'ס - אסטרטגיה, ליווי ויישום","url":"https://gutfarb.co.il/","telephone":"+972-54-841-2271","email":"t0548412271@gmail.com","founder":{"@type":"Person","name":"אברהם גוטפרב","jobTitle":"יועץ ומאמן עסקי וארגוני"},"areaServed":"IL","description":"ייעוץ וליווי לבעלי עסקים וארגונים מבוססי ידע: אבחון, אסטרטגיה ותוכנית עבודה, וליווי ביישום."}
+{"@context":"https://schema.org","@type":"ProfessionalService","name":"תכל'ס","alternateName":"תכל'ס - אסטרטגיה, ליווי ויישום","url":"https://gutfarb.co.il/","telephone":"+972-54-841-2271","email":"t0548412271@gmail.com","founder":{"@type":"Person","name":"אברהם גוטפרב","jobTitle":"ייעוץ וליווי אסטרטגי לבעלי עסקים וארגונים"},"areaServed":"IL","description":"ייעוץ וליווי לבעלי עסקים וארגונים מבוססי ידע: אבחון, אסטרטגיה ותוכנית עבודה, וליווי ביישום."}
 </script>
 <style>
 :root {
@@ -91,8 +91,9 @@ strong { font-weight: 700; color: #fff; }
 /* hero */
 .hero { padding-block: 72px 80px; overflow: hidden; isolation: isolate; }
 .hero::after { content: ""; position: absolute; inset: -30% -15% auto auto; width: 70vw; height: 70vw; max-width: 760px; max-height: 760px; background: radial-gradient(closest-side, rgba(201,151,74,.14), transparent 70%); pointer-events: none; z-index: -1; }
-.hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; display: block; }
-.hero-shade { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(270deg, rgba(22,22,21,.92) 0%, rgba(22,22,21,.7) 38%, rgba(22,22,21,.15) 75%, rgba(22,22,21,0) 100%), linear-gradient(0deg, var(--bg) 0%, rgba(22,22,21,0) 22%); }
+.hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; display: block; object-fit: cover; object-position: 30% center; }
+.hero-shade { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(270deg, rgba(22,22,21,.9) 0%, rgba(22,22,21,.72) 42%, rgba(22,22,21,.25) 100%), linear-gradient(0deg, var(--bg) 0%, rgba(22,22,21,0) 22%), rgba(120,84,30,.12); mix-blend-mode: normal; }
+@media (max-width: 760px) { .hero-shade { background: linear-gradient(0deg, var(--bg) 0%, rgba(22,22,21,.72) 30%, rgba(22,22,21,.72) 100%); } }
 .hero .wrap { display: grid; gap: 28px; max-width: 980px; }
 .brandline { display: grid; gap: 10px; justify-items: start; }
 .brandline img { height: 78px; width: auto; }
@@ -126,11 +127,16 @@ strong { font-weight: 700; color: #fff; }
 @keyframes tg { to { stroke-dashoffset: 0; } }
 @keyframes tip { to { opacity: 1; } }
 .tangle text { fill: var(--text-2); font: 600 15px var(--font); }
-.pains { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.pains li { background: linear-gradient(180deg, #2A2925, #22211E); border: 1px solid var(--line); border-radius: 18px; padding: 24px 22px; display: grid; gap: 14px; align-content: start; font-size: 19px; font-weight: 600; line-height: 1.5; color: #fff; transition: transform .3s, border-color .3s; }
-.pains li:hover { transform: translateY(-3px); border-color: rgba(201,151,74,.6); }
-.pains .ic { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: rgba(201,151,74,.12); border: 1px solid rgba(201,151,74,.35); }
-.pains .ic svg { width: 28px; height: 28px; fill: none; stroke: var(--gold-light); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pains { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.pains > li { background: linear-gradient(180deg, #2A2925, #22211E); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 18px; padding: 26px 26px 22px; transition: transform .3s, border-color .3s; }
+.pains > li:hover { transform: translateY(-3px); border-color: rgba(201,151,74,.6); }
+.pains .ph { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.pains h3 { margin: 0; font-size: clamp(20px, 2.2vw, 24px); font-weight: 800; color: var(--gold-light); line-height: 1.3; }
+.pains ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pains ul li { position: relative; padding-inline-start: 20px; font-size: 18px; line-height: 1.55; color: #fff; }
+.pains ul li::before { content: ""; position: absolute; inset-inline-start: 0; top: .62em; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+.pains .ic { flex: none; width: 50px; height: 50px; border-radius: 14px; display: grid; place-items: center; background: rgba(201,151,74,.12); border: 1px solid rgba(201,151,74,.35); }
+.pains .ic svg { width: 27px; height: 27px; fill: none; stroke: var(--gold-light); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .punch { margin-top: 36px; border: 1px solid rgba(201,151,74,.55); border-radius: 18px; padding: 28px; text-align: center; background: radial-gradient(120% 120% at 50% 0%, rgba(201,151,74,.1), transparent 70%); display: grid; gap: 8px; }
 .punch .big { font-size: clamp(24px, 3.6vw, 34px); font-weight: 900; line-height: 1.3; }
 .punch p:last-child { color: var(--text-2); font-size: 17px; }
@@ -306,7 +312,6 @@ footer a { color: inherit; }
 .js .rv.pre { opacity: 0; transform: translateY(36px); }
 
 @media (max-width: 980px) {
-  .pains { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .menu { display: none; }
   .top .btn-sm { margin-inline-start: auto; }
   .who, .about { grid-template-columns: minmax(0, 1fr); }
@@ -328,7 +333,8 @@ footer a { color: inherit; }
   .pains, .tracks { grid-template-columns: minmax(0, 1fr); }
   .pain-head { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .tangle { max-width: 240px; order: -1; justify-self: start; }
-  .pains li { grid-template-columns: 52px minmax(0, 1fr); align-items: center; font-size: 17.5px; padding: 18px; }
+  .pains > li { padding: 20px 18px; }
+  .pains ul li { font-size: 17px; }
   .brandline img { height: 60px; }
   .act { grid-template-columns: minmax(0, 1fr); padding-block: 24px; }
   .why { grid-template-columns: minmax(0, 1fr); }
@@ -381,7 +387,7 @@ footer a { color: inherit; }
 
   <!-- hero -->
   <section class="hero" id="top">
-    <canvas class="hero-bg" id="heroBg" aria-hidden="true"></canvas>
+    <video class="hero-bg" id="heroVid" autoplay muted loop playsinline preload="metadata" poster="assets/hero-bg.jpg" aria-hidden="true"><source src="assets/hero-bg.mp4" type="video/mp4"></video>
     <div class="hero-shade" aria-hidden="true"></div>
     <div class="wrap">
       <div class="brandline">
@@ -389,7 +395,7 @@ footer a { color: inherit; }
         <span class="l1">ייעוץ וליווי לבעלי עסקים וארגונים</span>
         <span class="l2 gold">אסטרטגיה. ליווי. יישום.</span>
       </div>
-      <p class="sr">איזה רעיון אתם סוחבים כבר שנה, ועוד לא התחלתם?</p>
+      <p class="sr">עובדים קשה, משקיעים, מנסים, ולא רואים את זה בכסף?</p>
       <p class="ask" aria-hidden="true"><span><span class="tw" id="tw">איזה רעיון אתם סוחבים כבר שנה, ועוד לא התחלתם?</span><span class="caret"></span></span></p>
       <h1>לא חסר לכם מאמץ. <span class="gold">חסר לכם דיוק.</span></h1>
       <p class="lead">אנחנו רואים את העסק כולו, בונים לו אסטרטגיה ותוכנית, ומלווים את היישום עד הפרטים הקטנים. גם בייעוץ, וגם בעשייה.</p>
@@ -411,7 +417,7 @@ footer a { color: inherit; }
     <div class="wrap rv" style="max-width:1100px">
       <div class="pain-head">
         <div class="sec-head" style="margin:0">
-        <span class="kicker">נשמע מוכר?</span>
+        <span class="kicker">באיזה מהמצבים האלה אתם נמצאים?</span>
           <h2>אתם עובדים קשה, משקיעים, מנסים. <span class="gold">וזה לא מתורגם ללקוחות, למכירות ולכסף.</span></h2>
         </div>
         <svg class="tangle" id="tangle" viewBox="0 0 360 240" aria-hidden="true">
@@ -423,12 +429,10 @@ footer a { color: inherit; }
         </svg>
       </div>
       <ul class="pains">
-        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></svg></span><span>יש לכם הרבה רעיונות, אבל אף אחד מהם לא מגיע עד הסוף.</span></li>
-        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15h.01M12 15h.01M15 15h.01M9 18h.01M12 18h.01"/></svg></span><span>היומן מלא, אבל בסוף החודש לא נשאר כסף.</span></li>
-        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l4-8 4 6 4-10 4 8 2-3"/><path d="M3 21h18"/></svg></span><span>חודש טוב, אחריו חודש ריק, ואין לכם מושג למה.</span></li>
-        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/><path d="M14 9l-4 4"/></svg></span><span>שואלים כמה זה עולה, ואתם מתלבטים מה לענות.</span></li>
-        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/><path d="M16 3l5 5M21 3l-5 5"/></svg></span><span>מתעניינים מתקשרים, שואלים, ונעלמים.</span></li>
-        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-8M12 14 6 8M12 14l6-6M6 8V4M6 4H2M18 8V4M18 4h4"/></svg></span><span>כל החלטה גדולה אתם מקבלים לבד, ואחר כך מתלבטים אם זה היה נכון.</span></li>
+        <li><div class="ph"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></svg></span><h3>יש לכם ידע, ורעיון שלא יוצא לדרך</h3></div><ul><li>יש לכם ידע שאנשים צריכים, ואין לכם מוצר מסודר שמוכר אותו.</li><li>יש הרבה רעיונות, ואף אחד מהם לא מגיע עד הסוף.</li><li>רוצים לפתוח מכון או מיזם, ולא יודעים מאיפה מתחילים.</li></ul></li>
+        <li><div class="ph"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/><path d="M16 3l5 5M21 3l-5 5"/></svg></span><h3>יש לכם עסק, והוא לא מביא מספיק</h3></div><ul><li>רוב הלקוחות מגיעים מפה לאוזן, ואין לכם דרך להביא עוד כשצריך.</li><li>מתעניינים מתקשרים, שואלים, ונעלמים.</li><li>שואלים אתכם "מה אתה בעצם עושה?", ואתם צריכים חמש דקות כדי להסביר.</li></ul></li>
+        <li><div class="ph"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l4-8 4 6 4-10 4 8 2-3"/><path d="M3 21h18"/></svg></span><h3>העסק עובד, אבל הכסף לא מסתדר</h3></div><ul><li>היומן מלא, אבל בסוף החודש לא נשאר כסף.</li><li>חודש טוב, אחריו חודש ריק, ואין לכם מושג למה.</li><li>כל פעם שמישהו שואל כמה זה עולה, אתם מתלבטים מה לענות.</li></ul></li>
+        <li><div class="ph"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-8M12 14 6 8M12 14l6-6M6 8V4M6 4H2M18 8V4M18 4h4"/></svg></span><h3>ואתם לבד בכל זה</h3></div><ul><li>הכול יושב עליכם, ואין רגע לחשוב על העסק עצמו.</li><li>כל החלטה גדולה אתם מקבלים לבד, ואחר כך מתלבטים אם זה היה נכון.</li><li>ניסיתם לסדר לבד, קורסים ותבניות כלליות, וזה רק הוסיף עומס.</li></ul></li>
       </ul>
       <div class="punch" style="max-width:820px;margin-inline:auto;margin-top:36px">
         <p class="big">מה שחסר הוא <span class="gold">דיוק.</span></p>
@@ -557,7 +561,7 @@ footer a { color: inherit; }
         <div class="intro">
           <span class="kicker">מי אני</span>
           <h2>נעים להכיר, <span class="gold">אברהם גוטפרב</span></h2>
-          <p class="role">יועץ ומאמן עסקי וארגוני</p>
+          <p class="role">עוזר לבעלי עסקים, מכונים ומיזמים לדייק את הכיוון, ולהפוך מאמץ לתוצאה</p>
           <p>קרוב ל-10 שנים אני מנהל ארגונים ומאמן אנשים. ניהלתי מכונים ומסגרות מבפנים: צוותים, תקציבים, לקוחות וכסף שלא תמיד הסתדר. את מה שלמדתי שם אני מביא לבעלי עסקים: לראות את התמונה, להחליט מה עושים, ולבנות את זה עד הסוף.</p>
           <a class="btn" href="#form" style="justify-self:start">לשיחת היכרות בחינם <span class="ar" aria-hidden="true">←</span></a>
         </div>
@@ -733,7 +737,7 @@ footer a { color: inherit; }
   <div class="wrap">
     <img class="flogo" src="assets/logo-09-h.png" alt="תכל'ס: אסטרטגיה. ליווי. יישום." width="889" height="296" loading="lazy">
     <p><strong>תכל'ס</strong> | אסטרטגיה, ליווי ויישום לבעלי עסקים</p>
-    <p><strong>אברהם גוטפרב</strong> | יועץ ומאמן עסקי וארגוני</p>
+    <p><strong>אברהם גוטפרב</strong> | עוזר לבעלי עסקים, מכונים ומיזמים לדייק את הכיוון, ולהפוך מאמץ לתוצאה</p>
     <p>וואטסאפ: <a class="ltr" href="https://wa.me/972532481888" target="_blank" rel="noopener">053-2481888</a> · שיחות: <a class="ltr" href="tel:+972548412271">054-8412271</a></p>
     <p>אימייל: <a class="ltr" href="mailto:t0548412271@gmail.com">t0548412271@gmail.com</a></p>
     <nav class="legal" aria-label="מידע משפטי"><a href="privacy.html">מדיניות פרטיות</a><a href="accessibility.html">הצהרת נגישות</a></nav>
@@ -791,12 +795,13 @@ footer a { color: inherit; }
     var el = document.getElementById("tw");
     if (!el || calm) return;
     var qs = [
+      "עובדים קשה, משקיעים, מנסים, ולא רואים את זה בכסף?",
+      "יש לכם ידע שאנשים צריכים, ואין לכם מוצר שמוכר אותו?",
       "איזה רעיון אתם סוחבים כבר שנה, ועוד לא התחלתם?",
-      "היומן מלא, אבל בסוף החודש לא נשאר כסף?",
-      "מתי בפעם האחרונה העליתם מחיר?",
-      "מתעניינים מתקשרים, שואלים, ונעלמים?",
-      "כמה פניות הגיעו החודש, וכמה מהן הפכו ללקוחות?",
-      "שואלים מה אתם עושים, ואתם צריכים חמש דקות להסביר?"
+      "רוצים לפתוח מכון, או לגדול, ולא יודעים מאיפה מתחילים?",
+      "היומן מלא, ובסוף החודש לא נשאר כסף?",
+      "רוב הלקוחות מגיעים מפה לאוזן, ואין דרך להביא עוד?",
+      "כל החלטה גדולה בעסק אתם מקבלים לבד?"
     ];
     var i = 0, pos = qs[0].length, del = true;
     function tick() {
@@ -813,53 +818,8 @@ footer a { color: inherit; }
     setTimeout(tick, 2600);
   })();
 
-  // hero background: many tangled strands that settle into one precise line (the logo's arrow), then loosen again
-  (function () {
-    var cv = document.getElementById("heroBg");
-    if (!cv || !cv.getContext) return;
-    var ctx = cv.getContext("2d"), W = 0, H = 0, dpr = Math.min(2, window.devicePixelRatio || 1), on = true, raf = 0;
-    var N = 30, M = 70, seeds = [];
-    for (var i = 0; i < N; i++) seeds.push({ a: Math.random() * 6.28, b: Math.random() * 6.28, f1: 1.2 + Math.random() * 1.8, f2: 2.5 + Math.random() * 3, s1: .25 + Math.random() * .35, s2: .15 + Math.random() * .3, off: (i / (N - 1) - .5) });
-    // target route in normalised coords (from bottom-right toward upper-left), echoing the logo zigzag
-    var T = [[1.02,.92],[.86,.80],[.78,.88],[.66,.66],[.58,.74],[.44,.46],[.37,.53],[.24,.26],[.18,.31],[.06,.08]];
-    function at(t) { var n = T.length - 1, k = Math.min(n - 1, Math.floor(t * n)), u = t * n - k; return [T[k][0] + (T[k+1][0] - T[k][0]) * u, T[k][1] + (T[k+1][1] - T[k][1]) * u]; }
-    function size() { var r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
-    function ease(x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
-    function amount(p) { if (p < .12) return 1; if (p < .52) return 1 - ease((p - .12) / .4); if (p < .82) return 0; return ease((p - .82) / .18); }
-    function draw(time) {
-      var sec = time / 1000, p = (sec % 14) / 14, A = amount(p), mob = W < 760;
-      ctx.clearRect(0, 0, W, H);
-      ctx.lineWidth = 1.2; ctx.lineCap = "round";
-      for (var i = 0; i < N; i++) {
-        var sd = seeds[i];
-        ctx.strokeStyle = "rgba(222,178,103," + (mob ? .10 : .16) + ")";
-        ctx.beginPath();
-        for (var j = 0; j <= M; j++) {
-          var t = j / M, P = at(t);
-          var env = Math.sin(Math.PI * Math.min(1, t * 1.15));
-          var n = Math.sin(t * sd.f1 * 6.28 + sec * sd.s1 + sd.a) * .55 + Math.sin(t * sd.f2 * 6.28 - sec * sd.s2 + sd.b) * .45;
-          var dy = (n * .26 + sd.off * .5) * A * env, dx = Math.cos(t * sd.f2 * 3 + sd.b + sec * .2) * .05 * A * env;
-          var x = (P[0] + dx) * W, y = (P[1] + dy) * H;
-          j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-        }
-        ctx.stroke();
-      }
-      // the settled line glows when the strands meet
-      var g = 1 - A;
-      if (g > .02) {
-        ctx.strokeStyle = "rgba(235,203,133," + (.55 * g) + ")"; ctx.lineWidth = 2.4; ctx.beginPath();
-        for (var k = 0; k <= M; k++) { var Q = at(k / M); k ? ctx.lineTo(Q[0] * W, Q[1] * H) : ctx.moveTo(Q[0] * W, Q[1] * H); }
-        ctx.stroke();
-        var E = at(1); ctx.fillStyle = "rgba(235,203,133," + g + ")"; ctx.beginPath(); ctx.arc(E[0] * W, E[1] * H, 5, 0, 6.28); ctx.fill();
-      }
-    }
-    function loop(t) { draw(t); if (on) raf = requestAnimationFrame(loop); }
-    size(); addEventListener("resize", function () { size(); if (calm) draw(7000); });
-    if (calm) { draw(7000); return; }
-    if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { on = es[0].isIntersecting && !document.hidden; cancelAnimationFrame(raf); if (on) raf = requestAnimationFrame(loop); }).observe(cv);
-    document.addEventListener("visibilitychange", function () { on = !document.hidden; cancelAnimationFrame(raf); if (on) raf = requestAnimationFrame(loop); });
-    raf = requestAnimationFrame(loop);
-  })();
+  // hero video: stay still for reduced motion
+  (function () { var v = document.getElementById("heroVid"); if (v && calm) { v.removeAttribute("autoplay"); v.pause(); } })();
 
   // pains illustration draws itself when it comes into view
   (function () {
