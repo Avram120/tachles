@@ -84,7 +84,7 @@ strong { font-weight: 700; color: #fff; }
 .menu { display: flex; gap: 4px; margin-inline-start: auto; }
 .menu a { text-decoration: none; color: var(--text-2); font-weight: 500; font-size: 15.5px; padding: 8px 12px; border-radius: 8px; transition: color .2s, background .2s; }
 .menu a:hover { color: var(--text); background: rgba(245,240,230,.05); }
-.bsd { font-size: 13px; color: var(--text-2); flex: none; }
+.bsd { font-size: 13px; color: var(--text-2); flex: none; align-self: flex-start; margin-top: 8px; }
 .top .btn-sm { flex: none; }
 .wa-top { padding: 9px 11px; }
 
@@ -352,7 +352,7 @@ footer a { color: inherit; }
   .brand img { height: 42px; }
   .top .wrap { min-height: 64px; }
   .top .btn-sm { display: none; }
-  .bsd { font-size: 12px; margin-inline-start: auto; }
+  .bsd { font-size: 12px; }
   .brand img { height: 34px; }
   .ask { min-height: 3.5em; }
   .facts { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -392,6 +392,7 @@ footer a { color: inherit; }
 
 <header class="top">
   <div class="wrap">
+    <span class="bsd">בס"ד</span>
     <a href="#top" class="brand"><img src="assets/logo-09-mark.png" alt="תכל'ס: ייעוץ וליווי לבעלי עסקים וארגונים. אסטרטגיה. ליווי. יישום." width="667" height="176"></a>
     <nav class="menu" aria-label="ניווט באתר">
       <a href="#what">מה אנחנו עושים</a>
@@ -401,7 +402,6 @@ footer a { color: inherit; }
       <a href="#faq">שאלות</a>
       <a href="#form">בואו נדבר</a>
     </nav>
-    <span class="bsd">בס"ד</span>
     <a class="btn btn-sm" href="#form">לשיחת היכרות</a>
   </div>
 </header>
@@ -425,7 +425,7 @@ footer a { color: inherit; }
       <div class="ctas">
         <a class="btn" href="#form">לשיחת היכרות בחינם <span class="ar" aria-hidden="true">←</span></a>
       </div>
-      <p class="note">בשיחה: מה אתם הכי זקוקים לו כדי להתקדם, וצעד ראשון ברור. בלי התחייבות.</p>
+      <p class="note">בשיחה תבינו איפה העסק שלכם עומד כרגע, ומה אתם הכי זקוקים לו כדי להתקדם.</p>
       <ul class="facts">
         <li><b>קרוב ל-10 שנות ניסיון</b><span>בניהול ארגונים, מכונים ומסגרות, ובאימון</span></li>
         <li><b>ליווי יד ביד</b><span>שותפים לדרך, מהאבחון ועד שהמטרה מושגת</span></li>
@@ -694,19 +694,18 @@ footer a { color: inherit; }
     <div class="wrap rv" style="max-width:1040px">
       <div class="sec-head">
         <span class="kicker">איך מתחילים</span>
-        <h2>ככה זה מתחיל. <span class="gold">בלי התחייבות.</span></h2>
+        <h2>ככה <span class="gold">זה מתחיל.</span></h2>
       </div>
       <ol class="start">
         <li><span class="num">1</span><h3>ממלאים שאלון קצר</h3><p>שם, טלפון ושתי שאלות על העסק: מה הוא עושה, ומה אתם הכי זקוקים לו כדי להתקדם. ככה אנחנו מגיעים לשיחה כבר מוכנים.</p></li>
         <li><span class="num">2</span><h3>שיחת היכרות בחינם</h3><p>אתם מספרים על העסק, ואנחנו שואלים את השאלות שעושות סדר. בלי מצגות ובלי לחץ.</p></li>
-        <li><span class="num">3</span><h3>מחליטים יחד</h3><p>אם מתאים, מתחילים באבחון ובונים תוכנית. אם לא, אומרים את זה ביושר, ואתם יוצאים עם כיוון.</p></li>
+        <li><span class="num">3</span><h3>מחליטים יחד</h3><p>אם מתאים, מתחילים באבחון ובונים תוכנית. אם לא, אומרים את זה ביושר.</p></li>
       </ol>
       <div class="gets">
         <h3>מה תקבלו כבר מהשיחה, גם אם לא תמשיכו איתנו:</h3>
         <ul>
-          <li><b>מבט מבחוץ על העסק.</b> מישהו שניהל ארגונים בעצמו מסתכל על מה שקשה לראות כשאתם בתוך העבודה.</li>
+          <li><b>איפה העסק שלכם עומד כרגע.</b> מישהו שניהל ארגונים בעצמו מסתכל על מה שקשה לראות כשאתם בתוך העבודה.</li>
           <li><b>מה אתם הכי זקוקים לו כדי להתקדם.</b> לא רשימה של עשרים בעיות, אלא הדבר שבאמת יזיז את העסק.</li>
-          <li><b>כיוון לצעד הראשון.</b> משהו ברור שאפשר להתחיל בו כבר השבוע.</li>
         </ul>
       </div>
     </div>
