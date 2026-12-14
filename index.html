@@ -124,11 +124,42 @@ strong { font-weight: 700; color: #fff; }
 .tangle.go .mess { animation: tg 2.6s var(--ease) forwards; }
 .tangle.go .out { animation: tg 1s var(--ease) 2.2s forwards; }
 .tangle.go .tip { animation: tip .4s ease 3.1s forwards; }
+.tangle .lg { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.tangle .lgt { fill: var(--gold-light) !important; font: 700 18px var(--font) !important; }
+.tangle.go .mess, .tangle.go .out, .tangle.go .tip, .tangle.go .lbl { transition: opacity .6s ease; }
+.tangle.done .mess, .tangle.done .out, .tangle.done .tip, .tangle.done .lbl { opacity: 0 !important; }
+.tangle.done .lg { animation: lgin 1s var(--ease) .4s forwards; }
+@keyframes lgin { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
 @keyframes tg { to { stroke-dashoffset: 0; } }
 @keyframes tip { to { opacity: 1; } }
 .tangle text { fill: var(--text-2); font: 600 15px var(--font); }
 .pains { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .pains > li { background: linear-gradient(180deg, #2A2925, #22211E); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 18px; padding: 26px 26px 22px; transition: transform .3s, border-color .3s; }
+.pains > li:last-child { grid-column: 1 / -1; }
+.axis { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; position: relative; counter-reset: none; }
+.axis::before { content: ""; position: absolute; top: 28px; inset-inline: 16.6%; height: 2px; background: linear-gradient(90deg, rgba(201,151,74,.25), var(--gold), rgba(201,151,74,.25)); }
+.axis > li { position: relative; background: var(--bg-alt); border: 1px solid var(--line); border-radius: 18px; padding: 74px 24px 22px; margin-top: 0; display: flex; flex-direction: column; }
+.axis .dot { position: absolute; top: 0; inset-inline-start: 50%; transform: translateX(50%); width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); border: 2px solid var(--gold); color: var(--gold-light); font-weight: 800; font-size: 18px; box-shadow: 0 0 0 6px var(--bg); }
+.axis h3 { margin: 0 0 14px; font-size: 26px; font-weight: 800; color: #fff; text-align: center; }
+.axis h3 small { display: block; font-size: 15px; font-weight: 600; color: var(--gold-light); margin-top: 2px; }
+.axis ul { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
+.axis ul li { position: relative; padding-inline-start: 18px; font-size: 16.5px; line-height: 1.6; color: var(--text-3); }
+.axis ul li::before { content: ""; position: absolute; inset-inline-start: 0; top: .65em; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+.axis ul li b { color: #fff; }
+.axis .out { margin: auto 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(201,151,74,.08); border: 1px solid rgba(201,151,74,.3); font-size: 15.5px; color: var(--text-2); }
+.axis .out b { color: var(--gold-light); }
+.axis > li { margin-top: 28px; }
+.axis .dot { top: -28px; }
+.axis::before { top: 28px; }
+.axis > li { padding-top: 46px; }
+@media (max-width: 860px) {
+  .axis { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-inline-start: 34px; }
+  .axis::before { top: 0; bottom: 0; inset-inline: auto; inset-inline-start: 13px; width: 2px; height: auto; background: linear-gradient(180deg, var(--gold), rgba(201,151,74,.2)); }
+  .axis > li { margin-top: 0; padding: 22px 20px 18px; }
+  .axis .dot { top: 18px; inset-inline-start: -48px; transform: none; width: 30px; height: 30px; font-size: 12px; box-shadow: 0 0 0 4px var(--bg); }
+  .axis h3 { text-align: start; font-size: 23px; }
+}
+.pains-ask { font-size: clamp(20px, 2.4vw, 26px); font-weight: 700; color: #fff; margin: 0 0 18px; }
 .pains > li:hover { transform: translateY(-3px); border-color: rgba(201,151,74,.6); }
 .pains .ph { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
 .pains h3 { margin: 0; font-size: clamp(20px, 2.2vw, 24px); font-weight: 800; color: var(--gold-light); line-height: 1.3; }
@@ -295,7 +326,7 @@ footer a { color: inherit; }
 .sticky.show { transform: translateY(0); }
 .sticky .btn { flex: 1; font-size: 17px; padding: 14px; }
 .sticky .wa { flex: none; width: 54px; padding: 0; }
-.sticky .wa svg { width: 24px; height: 24px; fill: currentColor; }
+.sticky .wa svg { width: 24px; height: 24px; }
 
 /* cookie */
 .cookie { position: fixed; inset-inline: 0; bottom: 0; z-index: 45; background: #10100F; border-top: 1px solid var(--gold); padding: 12px max(16px, env(safe-area-inset-left, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 12px 18px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: 15px; color: var(--text); }
@@ -356,6 +387,8 @@ footer a { color: inherit; }
   .rv, .js .rv.pre { opacity: 1; transform: none; transition: none; }
   .tangle .mess, .tangle .out { stroke-dashoffset: 0; animation: none !important; }
   .tangle .tip { opacity: 1; animation: none !important; }
+  .tangle .mess, .tangle .out, .tangle .tip, .tangle .lbl { display: none; }
+  .tangle .lg { opacity: 1; animation: none !important; }
   .ask .caret { animation: none; }
   .btn, .sticky, .track { transition: none; }
 }
@@ -378,7 +411,6 @@ footer a { color: inherit; }
       <a href="#form">בואו נדבר</a>
     </nav>
     <span class="bsd">בס"ד</span>
-    <a class="btn btn-ghost btn-sm wa-top" href="https://wa.me/972532481888" target="_blank" rel="noopener" aria-label="וואטסאפ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg></a>
     <a class="btn btn-sm" href="#form">לשיחת היכרות</a>
   </div>
 </header>
@@ -398,15 +430,14 @@ footer a { color: inherit; }
       <p class="sr">עובדים קשה, משקיעים, מנסים, ולא רואים את זה בכסף?</p>
       <p class="ask" aria-hidden="true"><span><span class="tw" id="tw">איזה רעיון אתם סוחבים כבר שנה, ועוד לא התחלתם?</span><span class="caret"></span></span></p>
       <h1>לא חסר לכם מאמץ. <span class="gold">חסר לכם דיוק.</span></h1>
-      <p class="lead">אנחנו רואים את העסק כולו, בונים לו אסטרטגיה ותוכנית, ומלווים את היישום עד הפרטים הקטנים. גם בייעוץ, וגם בעשייה.</p>
+      <p class="lead">אנחנו רואים את העסק כולו, בונים לו אסטרטגיה ותוכנית, ומלווים את היישום עד הפרטים הקטנים. גם בייעוץ, וגם ביישום בפועל.</p>
       <div class="ctas">
         <a class="btn" href="#form">לשיחת היכרות בחינם <span class="ar" aria-hidden="true">←</span></a>
-        <a class="btn btn-ghost" href="https://wa.me/972532481888" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>וואטסאפ</a>
       </div>
-      <p class="note">רבע שעה עד חצי שעה, בלי התחייבות.</p>
+      <p class="note">בלי התחייבות. כבר מהשיחה הראשונה יוצאים עם כיוון לצעד הראשון.</p>
       <ul class="facts">
         <li><b>קרוב ל-10 שנות ניסיון</b><span>בניהול ארגונים ובאימון</span></li>
-        <li><b>ניהלתי מבפנים</b><span>מכונים ומסגרות עם עשרות עובדים</span></li>
+        <li><b>ניסיון בניהול</b><span>מכונים ומסגרות עם עשרות עובדים</span></li>
         <li><b>בונים, לא רק מייעצים</b><span>תוכניות, תמחור, נהלים, מערכות ותוכן</span></li>
       </ul>
     </div>
@@ -417,22 +448,25 @@ footer a { color: inherit; }
     <div class="wrap rv" style="max-width:1100px">
       <div class="pain-head">
         <div class="sec-head" style="margin:0">
-        <span class="kicker">באיזה מהמצבים האלה אתם נמצאים?</span>
+        <span class="kicker">מה אנחנו פוגשים אצל בעלי עסקים</span>
           <h2>אתם עובדים קשה, משקיעים, מנסים. <span class="gold">וזה לא מתורגם ללקוחות, למכירות ולכסף.</span></h2>
         </div>
         <svg class="tangle" id="tangle" viewBox="0 0 360 240" aria-hidden="true">
           <path class="mess" d="M250 150c-40-60 40-95 60-50s-70 70-95 20 30-95 75-70 20 90-45 95-80-35-40-80 95-40 85 10-60 75-100 40-10-90 40-90 60 40 15 80-75 30-60-30"/>
           <path class="out" d="M190 120 C150 125 120 135 95 120 L30 50"/>
           <path class="tip" d="M22 40 L48 46 L36 60 Z"/>
-          <text x="300" y="228" text-anchor="middle">הרבה כיוונים</text>
-          <text x="60" y="228" text-anchor="middle">כיוון אחד</text>
+          <text class="lbl" x="300" y="228" text-anchor="middle">הרבה כיוונים</text>
+          <text class="lbl" x="60" y="228" text-anchor="middle">כיוון אחד</text>
+          <g class="lg"><image href="assets/logo-09-mark.png" x="20" y="74" width="320" height="84"/><text x="180" y="200" text-anchor="middle" class="lgt">אסטרטגיה. ליווי. יישום.</text></g>
         </svg>
       </div>
+      <p class="pains-ask">מוצאים את עצמכם באחד מהמצבים האלה?</p>
       <ul class="pains">
-        <li><div class="ph"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></svg></span><h3>יש לכם ידע, ורעיון שלא יוצא לדרך</h3></div><ul><li>יש לכם ידע שאנשים צריכים, ואין לכם מוצר מסודר שמוכר אותו.</li><li>יש הרבה רעיונות, ואף אחד מהם לא מגיע עד הסוף.</li><li>רוצים לפתוח מכון או מיזם, ולא יודעים מאיפה מתחילים.</li></ul></li>
-        <li><div class="ph"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/><path d="M16 3l5 5M21 3l-5 5"/></svg></span><h3>יש לכם עסק, והוא לא מביא מספיק</h3></div><ul><li>רוב הלקוחות מגיעים מפה לאוזן, ואין לכם דרך להביא עוד כשצריך.</li><li>מתעניינים מתקשרים, שואלים, ונעלמים.</li><li>שואלים אתכם "מה אתה בעצם עושה?", ואתם צריכים חמש דקות כדי להסביר.</li></ul></li>
-        <li><div class="ph"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l4-8 4 6 4-10 4 8 2-3"/><path d="M3 21h18"/></svg></span><h3>העסק עובד, אבל הכסף לא מסתדר</h3></div><ul><li>היומן מלא, אבל בסוף החודש לא נשאר כסף.</li><li>חודש טוב, אחריו חודש ריק, ואין לכם מושג למה.</li><li>כל פעם שמישהו שואל כמה זה עולה, אתם מתלבטים מה לענות.</li></ul></li>
-        <li><div class="ph"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-8M12 14 6 8M12 14l6-6M6 8V4M6 4H2M18 8V4M18 4h4"/></svg></span><h3>ואתם לבד בכל זה</h3></div><ul><li>הכול יושב עליכם, ואין רגע לחשוב על העסק עצמו.</li><li>כל החלטה גדולה אתם מקבלים לבד, ואחר כך מתלבטים אם זה היה נכון.</li><li>ניסיתם לסדר לבד, קורסים ותבניות כלליות, וזה רק הוסיף עומס.</li></ul></li>
+        <li><div class="ph"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></svg></span><h3>יש לכם ידע ורעיונות, ועוד אין מהם מוצר</h3></div><ul><li>יש לכם ידע שאנשים צריכים, ואתם לא יודעים איך להפוך אותו למוצר שאפשר למכור.</li><li>יש לכם הרבה רעיונות, ולא ברור במה להתחיל.</li><li>כבר התחלתם לפתח רעיון, והוא לא מצליח לצאת לפועל.</li></ul></li>
+        <li><div class="ph"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 16v4M11 12v8M16 8v12"/><path d="m4 10 6-5 4 3 6-5M17 3h3v3"/></svg></span><h3>רוצים לצמוח, ולא יודעים מאיפה מתחילים</h3></div><ul><li>רוצים לגדול, לפתוח מכון או להוסיף שירות, ולא ברור מה הצעד הראשון.</li><li>היומן כבר מלא, וכדי לגדול צריך לשנות משהו. רק לא ברור מה.</li><li>יש לכם צוות קטן, ורוצים להגדיל אותו בלי שהכול ייפול עליכם.</li></ul></li>
+        <li><div class="ph"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/><path d="M16 3l5 5M21 3l-5 5"/></svg></span><h3>יש לכם עסק, והוא לא מביא מספיק</h3></div><ul><li>אתם עושים עבודה טובה, והלקוחות מגיעים מפה לאוזן. אבל אתם לא יודעים למנף את זה ולהביא עוד.</li><li>מתעניינים מתקשרים, שואלים, ונעלמים.</li><li>שואלים אתכם "מה אתה בעצם עושה?", ואתם צריכים חמש דקות כדי להסביר.</li></ul></li>
+        <li><div class="ph"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l4-8 4 6 4-10 4 8 2-3"/><path d="M3 21h18"/></svg></span><h3>העסק עובד, אבל הכסף לא מסתדר</h3></div><ul><li>היומן מלא, אבל בסוף החודש לא נשאר כסף.</li><li>חודש מלא, אחריו חודש ריק, ואין לכם מושג למה.</li><li>כל פעם שמישהו שואל כמה זה עולה, אתם מתלבטים מה לענות.</li></ul></li>
+        <li><div class="ph"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-8M12 14 6 8M12 14l6-6M6 8V4M6 4H2M18 8V4M18 4h4"/></svg></span><h3>ואתם לבד בכל זה</h3></div><ul><li>הכול יושב עליכם, ואין רגע לחשוב על העסק עצמו.</li><li>כל החלטה גדולה אתם מקבלים לבד, ואחר כך מתלבטים אם זה היה נכון.</li><li>ניסיתם לסדר לבד, עם קורסים ותבניות כלליות, וזה רק הוסיף עומס.</li></ul></li>
       </ul>
       <div class="punch" style="max-width:820px;margin-inline:auto;margin-top:36px">
         <p class="big">מה שחסר הוא <span class="gold">דיוק.</span></p>
@@ -447,35 +481,40 @@ footer a { color: inherit; }
       <div class="sec-head">
         <span class="kicker">מה אנחנו עושים</span>
         <h2>רואים את התמונה הגדולה. <span class="gold">ויורדים לפרטים הקטנים.</span></h2>
-        <p>שלוש פעולות, מאבחון ועד יישום. המבנה קבוע, והתוכן נבנה מחדש לכל עסק.</p>
+        <p>שלושה שלבים על ציר אחד, מאבחון ועד יישום. המבנה קבוע, והתוכן נבנה מחדש לכל עסק.</p>
       </div>
-      <div class="acts">
-        <div class="act">
-          <div><span class="n">01</span><h3>לראות<small>אבחון</small></h3></div>
-          <div class="body">
-            <p>מבינים איפה העסק עומד, לאן אתם רוצים להגיע, מה המשאבים שיש לכם ומה עוצר אתכם. עוברים תחום אחר תחום, ושמים על השולחן מה עובד, מה תקוע ומה עושים קודם.</p>
-            <ul class="chips" aria-label="תחומי האבחון">
-              <li>שיווק ולקוחות</li><li>מכירות ותמחור</li><li>פיתוח העסק, מוצרים ותוכן</li><li>כסף, ניהול ומערכות</li><li>עובדים, תפקידים ונהלים</li><li>אתם כבעלי העסק</li>
-            </ul>
-          </div>
-        </div>
-        <div class="act">
-          <div><span class="n">02</span><h3>לתכנן<small>אסטרטגיה ותוכנית</small></h3></div>
-          <div class="body">
-            <p>מחליטים מה משנים ומה עושים: חזון, מטרות ויעדים. מפרקים את היעד הגדול לצעדים קטנים, ובונים מפת דרכים ותוכנית עבודה כתובה.</p>
-            <ul class="chips" aria-label="מה נכנס לתוכנית">
-              <li>מוצר וסט מוצרים</li><li>הגדרת העסק ומסר</li><li>מיתוג</li><li>שיווק</li><li>שיחת מכירה</li><li>תמחור</li><li>מעקב</li>
-            </ul>
-          </div>
-        </div>
-        <div class="act">
-          <div><span class="n">03</span><h3>ללוות<small>ייעוץ ועשייה</small></h3></div>
-          <div class="body">
-            <p>בייעוץ, מדייקים את האסטרטגיה ואת ההחלטות תוך כדי תנועה. בעשייה, עוזרים לבנות בפועל: מערכת, קופי, עיצוב, נהלים, חוזים.</p>
-            <p><strong>בונים יחד איתכם, לא מנהלים במקומכם.</strong> בסוף הדרך אתם יודעים להפעיל את זה לבד.</p>
-          </div>
-        </div>
-      </div>
+      <ol class="axis">
+        <li>
+          <span class="dot">01</span>
+          <h3>לראות <small>אבחון</small></h3>
+          <ul>
+            <li>איפה העסק עומד היום, ולאן אתם רוצים להגיע.</li>
+            <li>מה המשאבים שיש לכם, ומה עוצר אתכם.</li>
+            <li>עוברים על כל התחומים: שיווק ולקוחות, מכירות ותמחור, מוצרים ותוכן, כסף וניהול, עובדים ונהלים, ואתם כבעלי העסק.</li>
+          </ul>
+          <p class="out"><b>התוצר:</b> תמונה ברורה של מה עובד, מה תקוע ומה עושים קודם.</p>
+        </li>
+        <li>
+          <span class="dot">02</span>
+          <h3>לתכנן <small>אסטרטגיה ותוכנית</small></h3>
+          <ul>
+            <li>מחליטים מה משנים ומה עושים: חזון, מטרות ויעדים.</li>
+            <li>מפרקים את היעד הגדול לצעדים קטנים.</li>
+            <li>מגדירים את מה שצריך: מוצר, מסר, מיתוג, שיווק, שיחת מכירה, תמחור ומעקב.</li>
+          </ul>
+          <p class="out"><b>התוצר:</b> מפת דרכים ותוכנית עבודה כתובה.</p>
+        </li>
+        <li>
+          <span class="dot">03</span>
+          <h3>ללוות <small>ייעוץ ויישום</small></h3>
+          <ul>
+            <li><b>בייעוץ:</b> מדייקים את ההחלטות תוך כדי תנועה.</li>
+            <li><b>ביישום:</b> עוזרים לבנות בפועל: מערכת, קופי, עיצוב, נהלים וחוזים.</li>
+            <li>מערכת מסודרת למעקב אחרי התוכנית והמשימות, ובדיקה תקופתית של מה התקדם.</li>
+          </ul>
+          <p class="out"><b>התוצאה:</b> בונים יחד איתכם, לא מנהלים במקומכם. בסוף אתם מפעילים לבד.</p>
+        </li>
+      </ol>
       <p class="line-q">אסטרטגיה שלא יורדת לשטח <span class="gold">נשארת על הנייר.</span></p>
     </div>
   </section>
@@ -549,7 +588,7 @@ footer a { color: inherit; }
       <div class="why">
         <div><b>התמונה הגדולה והפרטים הקטנים</b><span>רוב האסטרטגים לא יורדים לפרטים, ורוב אנשי הביצוע לא רואים את התמונה. אנחנו מחזיקים את שניהם.</span></div>
         <div><b>ניהול, שוק ואנשים</b><span>כסף, צוות, נהלים וחוזים; אסטרטגיה, מסר, מיתוג ושיווק; והאדם שמוביל את העסק. בדרך כלל אלה שלושה אנשים שונים.</span></div>
-        <div><b>ניסיון מבפנים</b><span>הניסיון שלי הוא כמנהל בתוך ארגונים, לא מהצד. אני יודע איך זה נראה כשהכול יושב עליכם.</span></div>
+        <div><b>ניסיון בניהול</b><span>ניהלתי ארגונים בעצמי, לא רק ייעצתי להם. אני יודע איך זה נראה כשהכול יושב עליכם.</span></div>
       </div>
     </div>
   </section>
@@ -562,7 +601,7 @@ footer a { color: inherit; }
           <span class="kicker">מי אני</span>
           <h2>נעים להכיר, <span class="gold">אברהם גוטפרב</span></h2>
           <p class="role">עוזר לבעלי עסקים, מכונים ומיזמים לדייק את הכיוון, ולהפוך מאמץ לתוצאה</p>
-          <p>קרוב ל-10 שנים אני מנהל ארגונים ומאמן אנשים. ניהלתי מכונים ומסגרות מבפנים: צוותים, תקציבים, לקוחות וכסף שלא תמיד הסתדר. את מה שלמדתי שם אני מביא לבעלי עסקים: לראות את התמונה, להחליט מה עושים, ולבנות את זה עד הסוף.</p>
+          <p>קרוב ל-10 שנים אני מנהל ארגונים ומאמן אנשים. ניהלתי מכונים ומסגרות: צוותים, תקציבים, לקוחות וכסף שלא תמיד הסתדר. את מה שלמדתי שם אני מביא לבעלי עסקים: לראות את התמונה, להחליט מה עושים, ולבנות את זה עד הסוף.</p>
           <a class="btn" href="#form" style="justify-self:start">לשיחת היכרות בחינם <span class="ar" aria-hidden="true">←</span></a>
         </div>
         <div class="exp">
@@ -666,19 +705,19 @@ footer a { color: inherit; }
     <div class="wrap rv" style="max-width:1040px">
       <div class="sec-head">
         <span class="kicker">איך מתחילים</span>
-        <h2>שלושה צעדים, <span class="gold">בלי התחייבות.</span></h2>
+        <h2>ככה זה מתחיל. <span class="gold">בלי התחייבות.</span></h2>
       </div>
       <ol class="start">
-        <li><span class="num">1</span><h3>משאירים פרטים</h3><p>בטופס הקצר כאן למטה, או בהודעת וואטסאפ.</p></li>
-        <li><span class="num">2</span><h3>שיחת היכרות בחינם</h3><p>רבע שעה עד חצי שעה. מספרים על העסק, ואנחנו שואלים.</p></li>
-        <li><span class="num">3</span><h3>מחליטים יחד</h3><p>אם מתאים, מציעים מסלול ותוכנית. אם לא, אומרים את זה ביושר.</p></li>
+        <li><span class="num">1</span><h3>ממלאים שאלון קצר</h3><p>שם, טלפון ושתי שאלות על העסק: מה הוא עושה, ומה הכי תוקע אותו עכשיו. ככה אנחנו מגיעים לשיחה כבר מוכנים.</p></li>
+        <li><span class="num">2</span><h3>שיחת היכרות בחינם</h3><p>אתם מספרים על העסק, ואנחנו שואלים את השאלות שעושות סדר. בלי מצגות ובלי לחץ.</p></li>
+        <li><span class="num">3</span><h3>מחליטים יחד</h3><p>אם מתאים, מתחילים באבחון ובונים תוכנית. אם לא, אומרים את זה ביושר, ואתם יוצאים עם כיוון.</p></li>
       </ol>
       <div class="gets">
-        <h3>מה מקבלים כבר מהשיחה, גם אם לא ממשיכים:</h3>
+        <h3>מה תקבלו כבר מהשיחה, גם אם לא תמשיכו איתנו:</h3>
         <ul>
-          <li>מבט מבחוץ על העסק שלכם.</li>
-          <li>זיהוי של מה שהכי תוקע עכשיו.</li>
-          <li>כיוון לצעד הראשון.</li>
+          <li><b>מבט מבחוץ על העסק.</b> מישהו שניהל ארגונים בעצמו מסתכל על מה שקשה לראות כשאתם בתוך העבודה.</li>
+          <li><b>הדבר שהכי תוקע אתכם עכשיו.</b> לא רשימה של עשרים בעיות, אלא מה באמת עוצר.</li>
+          <li><b>כיוון לצעד הראשון.</b> משהו ברור שאפשר להתחיל בו כבר השבוע.</li>
         </ul>
       </div>
     </div>
@@ -706,7 +745,7 @@ footer a { color: inherit; }
     <div class="wrap read rv">
       <div class="sec-head center">
         <h2>בואו נדבר <span class="gold">תכל'ס</span></h2>
-        <p>השאירו פרטים, ונחזור אליכם לתאם שיחת היכרות בחינם.</p>
+        <p>ממלאים את השאלון הקצר, ונחזור אליכם לתאם שיחת היכרות בחינם.</p>
       </div>
       <div class="formbox">
         <form id="lead" novalidate>
@@ -728,7 +767,7 @@ footer a { color: inherit; }
           <p class="muted">נחזור אליכם בהקדם לתיאום שיחת ההיכרות.</p>
         </div>
       </div>
-      <p class="alt">מעדיפים וואטסאפ? <a href="https://wa.me/972532481888" target="_blank" rel="noopener" class="ltr">053-2481888</a></p>
+      <p class="alt">מעדיפים מייל? <a href="mailto:t0548412271@gmail.com" class="ltr">t0548412271@gmail.com</a></p>
     </div>
   </section>
 </main>
@@ -746,7 +785,7 @@ footer a { color: inherit; }
 
 <div class="cookie" id="cookie" role="region" aria-label="הודעה על עוגיות" hidden><p>האתר משתמש בעוגיות ובפיקסל של מטא כדי למדוד ולשפר את הפרסום. <a href="privacy.html#cookies">פרטים במדיניות הפרטיות</a></p><button class="btn" type="button" id="cookieOk">הבנתי</button></div>
 
-<div class="sticky" id="sticky"><a class="btn" href="#form">לשיחת היכרות בחינם <span class="ar" aria-hidden="true">←</span></a><a class="btn btn-ghost wa" href="https://wa.me/972532481888" target="_blank" rel="noopener" aria-label="וואטסאפ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg></a></div>
+<div class="sticky" id="sticky"><a class="btn" href="#form">לשיחת היכרות בחינם <span class="ar" aria-hidden="true">←</span></a><a class="btn btn-ghost wa" href="mailto:t0548412271@gmail.com" aria-label="שליחת מייל"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
 
 <script>
 (function () {
@@ -826,7 +865,7 @@ footer a { color: inherit; }
     var tg = document.getElementById("tangle");
     if (!tg) return;
     if (calm || !("IntersectionObserver" in window)) { tg.classList.add("go"); return; }
-    var o = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { tg.classList.add("go"); o.disconnect(); } }, { threshold: .4 });
+    var o = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { tg.classList.add("go"); setTimeout(function () { tg.classList.add("done"); }, 4200); o.disconnect(); } }, { threshold: .4 });
     o.observe(tg);
   })();
 
