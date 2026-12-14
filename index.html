@@ -189,6 +189,9 @@ strong { font-weight: 700; color: #fff; }
 .track p { color: var(--text-3); }
 .track .for { border-top: 1px solid var(--line); padding-top: 14px; font-size: 16px; color: var(--text-2); }
 .track .for b { color: var(--text); }
+.track-wide { grid-column: 1 / -1; grid-template-columns: minmax(0, .5fr) minmax(0, 1.5fr); gap: 24px; align-items: center; }
+.track-wide > div { display: grid; gap: 12px; }
+@media (max-width: 760px) { .track-wide { grid-template-columns: minmax(0, 1fr); } }
 .steps-mini { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .steps-mini li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: start; }
 .steps-mini i { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(201,151,74,.14); color: var(--gold-light); font-style: normal; font-weight: 900; font-size: 14px; border: 1px solid rgba(201,151,74,.4); }
@@ -222,6 +225,34 @@ strong { font-weight: 700; color: #fff; }
 .about .role { color: var(--gold-mid); font-weight: 700; font-size: 18px; }
 .about .intro p { color: var(--text-3); }
 .exp { display: grid; gap: 22px; }
+.me { display: grid; gap: 34px; }
+.me-head { text-align: center; display: grid; gap: 12px; justify-items: center; }
+.me-head h2 { font-size: clamp(32px, 4.6vw, 50px); }
+.me-head .role { color: var(--gold-light); font-weight: 700; font-size: clamp(18px, 2vw, 21px); max-width: 640px; margin: 0; }
+.me-story { margin: 0 auto; max-width: 760px; text-align: center; position: relative; padding: 30px 34px; border-radius: 20px; background: radial-gradient(80% 120% at 50% 0%, rgba(201,151,74,.12), transparent 70%), var(--bg-alt); border: 1px solid rgba(201,151,74,.3); }
+.me-story::before { content: "\201D"; position: absolute; top: -26px; inset-inline-start: 50%; transform: translateX(50%); font: 900 76px/1 Georgia, serif; color: var(--gold); background: var(--bg); padding-inline: 12px; height: 52px; overflow: hidden; }
+.me-story p { margin: 0; font-size: clamp(18px, 2vw, 21px); line-height: 1.7; color: var(--text-2); }
+.me-story p + p { margin-top: 10px; }
+.me-story b { color: #fff; }
+.me-stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.me-stats li { text-align: center; padding: 20px 12px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(180deg, #24231F, #1B1A18); display: grid; gap: 6px; }
+.me-stats b { font-size: clamp(30px, 3.6vw, 42px); font-weight: 900; color: var(--gold-light); direction: ltr; line-height: 1.1; }
+.me-stats span { font-size: 15px; color: var(--text-3); line-height: 1.45; }
+.me-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+.me-card { background: var(--bg-alt); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 18px; padding: 24px 22px; }
+.me-card .ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: rgba(201,151,74,.12); border: 1px solid rgba(201,151,74,.35); margin-bottom: 12px; }
+.me-card .ic svg { width: 26px; height: 26px; fill: none; stroke: var(--gold-light); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.me-card h3 { font-size: 22px; font-weight: 800; margin: 0 0 12px; color: #fff; }
+.me-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.me-card li { position: relative; padding-inline-start: 16px; font-size: 16px; line-height: 1.6; color: var(--text-3); }
+.me-card li::before { content: ""; position: absolute; inset-inline-start: 0; top: .65em; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+.me-card li b { color: #fff; }
+.me-cta { justify-self: center; }
+@media (max-width: 860px) {
+  .me-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .me-cards { grid-template-columns: minmax(0, 1fr); }
+  .me-story { padding: 28px 20px 22px; }
+}
 .exp-g h3 { font-size: 15px; font-weight: 800; color: var(--gold-mid); letter-spacing: .02em; margin-bottom: 10px; }
 .exp-g ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .exp-g li { padding-block: 11px; border-bottom: 1px solid var(--line); color: var(--text-3); }
@@ -474,7 +505,7 @@ footer a { color: inherit; }
       <ol class="axis">
         <li>
           <span class="dot">01</span>
-          <h3>אבחון <small>רואים את העסק כולו</small></h3>
+          <h3>אבחון <small>מסתכלים יחד, ובוחנים את העסק מכל הצדדים</small></h3>
           <ul>
             <li>איפה העסק עומד היום, ולאן אתם רוצים להגיע.</li>
             <li>מה המשאבים שיש לכם, ומה עוצר אתכם.</li>
@@ -484,7 +515,7 @@ footer a { color: inherit; }
         </li>
         <li>
           <span class="dot">02</span>
-          <h3>אסטרטגיה ותוכנית <small>מחליטים לאן הולכים, ואיך מגיעים</small></h3>
+          <h3>אסטרטגיה ותוכנית <small>מחליטים יחד לאן הולכים, ובונים את הדרך לשם</small></h3>
           <ul>
             <li>מחליטים מה משנים ומה עושים: חזון, מטרות ויעדים.</li>
             <li>מפרקים את היעד הגדול לצעדים קטנים.</li>
@@ -494,7 +525,7 @@ footer a { color: inherit; }
         </li>
         <li>
           <span class="dot">03</span>
-          <h3>ליווי ויישום <small>בונים יחד, עד שזה עובד</small></h3>
+          <h3>ליווי ויישום <small>נשארים איתכם, עד שהתוכנית קורית בפועל</small></h3>
           <ul>
             <li><b>בייעוץ:</b> מדייקים את ההחלטות תוך כדי תנועה.</li>
             <li><b>ביישום:</b> עוזרים לבנות בפועל: מערכת, קופי, עיצוב, נהלים וחוזים.</li>
@@ -512,8 +543,8 @@ footer a { color: inherit; }
     <div class="wrap rv" style="max-width:1040px">
       <div class="sec-head">
         <span class="kicker">דרכי עבודה</span>
-        <h2>שתי דרכים לעבוד יחד</h2>
-        <p>בשתיהן הדרך זהה: אבחון, אסטרטגיה ותוכנית, ואז ליווי ויישום. ההבדל הוא כמה אנחנו בונים איתכם בידיים.</p>
+        <h2>שלוש דרכים לעבוד יחד</h2>
+        <p>בוחרים לפי מה שהעסק צריך עכשיו: ליווי לאורך זמן, בנייה של משהו חדש, או מענה ממוקד.</p>
       </div>
       <div class="tracks">
         <article class="track">
@@ -524,7 +555,7 @@ footer a { color: inherit; }
             <li><i>2</i><span><b>ליווי חודשי.</b> פגישה של שעה בשבוע, וזמינות למענה בין הפגישות.</span></li>
             <li><i>3</i><span><b>בדיקה תקופתית.</b> רואים מה התקדם, ומעדכנים את התוכנית.</span></li>
           </ol>
-          <p class="for"><b>מתאים ל:</b> עסק קיים שרוצה לדייק, למכור יותר, או לעשות סדר בכסף ובניהול. צריכים מענה ממוקד בלי ליווי חודשי? יש גם חבילת שעות ייעוץ.</p>
+          <p class="for"><b>מתאים ל:</b> עסק קיים שרוצה לדייק, למכור יותר, או לעשות סדר בכסף ובניהול.</p>
         </article>
         <article class="track">
           <span class="lbl">מסלול 2</span>
@@ -532,6 +563,16 @@ footer a { color: inherit; }
           <p>לוקחים מיזם, מכון או חלק מעסק, ובונים אותו יחד: אסטרטגיה, מוצר, תמחור, חוזים, צוות ונהלים, מסר, מיתוג, שיווק והשקה.</p>
           <p>לפרויקט יש התחלה, אמצע וסוף. בונים אותו יחד איתכם, ובסוף אתם מפעילים לבד.</p>
           <p class="for"><b>מתאים ל:</b> איש ידע שרוצה להפוך את הידע למוצר או למיזם, מטפל או יועץ שפותח מכון, או ארגון שצריך לבנות מחדש. אנחנו מקבלים 2–3 פרויקטים במקביל, לא יותר.</p>
+        </article>
+        <article class="track track-wide">
+          <div>
+            <span class="lbl">מסלול 3</span>
+            <h3>ייעוץ ממוקד</h3>
+          </div>
+          <div>
+            <p>חבילת שעות ייעוץ, למי שצריך מענה ממוקד בלי ליווי חודשי: החלטה גדולה שעומדת על הפרק, תחום אחד שצריך לסדר, או מבט נוסף על תוכנית שכבר קיימת. משתמשים בשעות לפי הצורך.</p>
+            <p class="for"><b>מתאים ל:</b> מי שיודע מה הוא צריך, ורוצה לדייק אותו עם מישהו שמבין.</p>
+          </div>
         </article>
       </div>
     </div>
@@ -584,16 +625,25 @@ footer a { color: inherit; }
   <!-- about -->
   <section id="about">
     <div class="wrap rv" style="max-width:1040px">
-      <div class="about">
-        <div class="intro">
+      <div class="me">
+        <div class="me-head">
           <span class="kicker">מי אני</span>
           <h2>נעים להכיר, <span class="gold">אברהם גוטפרב</span></h2>
           <p class="role">עוזר לבעלי עסקים, מכונים ומיזמים לדייק את הכיוון, ולהפוך מאמץ לתוצאה</p>
-          <p>קרוב ל-10 שנים אני מנהל ארגונים ומאמן אנשים. ניהלתי מכונים ומסגרות: צוותים, תקציבים, לקוחות וכסף שלא תמיד הסתדר. את מה שלמדתי שם אני מביא לבעלי עסקים: לראות את התמונה, להחליט מה עושים, ולבנות את זה עד הסוף.</p>
-          <a class="btn" href="#form" style="justify-self:start">לשיחת היכרות בחינם <span class="ar" aria-hidden="true">←</span></a>
         </div>
-        <div class="exp">
-          <div class="exp-g">
+        <blockquote class="me-story">
+          <p>קרוב ל-10 שנים אני מנהל ארגונים ומאמן אנשים. ניהלתי מכונים ומסגרות: צוותים, תקציבים, לקוחות, וכסף שלא תמיד הסתדר.</p>
+          <p><b>את מה שלמדתי שם אני מביא לבעלי עסקים:</b> לראות את התמונה, להחליט מה עושים, ולבנות את זה עד הסוף.</p>
+        </blockquote>
+        <ul class="me-stats">
+          <li><b>~10</b><span>שנים בניהול ארגונים ובאימון</span></li>
+          <li><b>~40</b><span>עובדים במסגרת שניהלתי</span></li>
+          <li><b>10,000+</b><span>נרשמים ברשימות התפוצה שניהלתי</span></li>
+          <li><b>1,000+</b><span>משתתפים בוובינרים שהפקתי</span></li>
+        </ul>
+        <div class="me-cards">
+          <div class="me-card">
+            <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg></span>
             <h3>ניהלתי</h3>
             <ul>
               <li><b>מכון טיפולי</b> עם קרוב ל-20 מטפלים ומאות מטופלים.</li>
@@ -603,7 +653,8 @@ footer a { color: inherit; }
               <li>נכנסתי לנהל <b>מערכת עם חובות של קרוב למיליון ש"ח,</b> והסדרתי אותם.</li>
             </ul>
           </div>
-          <div class="exp-g">
+          <div class="me-card">
+            <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6Z"/></svg></span>
             <h3>בניתי</h3>
             <ul>
               <li>נהלי עבודה, ספרים ארגוניים והגדרות תפקיד.</li>
@@ -612,14 +663,17 @@ footer a { color: inherit; }
               <li>קורסים, סדנאות ותוכן.</li>
             </ul>
           </div>
-          <div class="exp-g">
+          <div class="me-card">
+            <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.8.2 5 2.6 5 5.8"/></svg></span>
             <h3>שיווק, קהל ואימון</h3>
             <ul>
-              <li>ניהלתי רשימות תפוצה עם <b>יותר מ-10,000 נרשמים,</b> והפקתי וובינרים עם <b>יותר מ-1,000 משתתפים.</b></li>
+              <li>בניתי וניהלתי <b>רשימות תפוצה</b> גדולות.</li>
+              <li>הפקתי <b>וובינרים</b> לקהלים של מאות ואלפים.</li>
               <li>אימנתי עשרות אנשים וייעצתי להם.</li>
             </ul>
           </div>
         </div>
+        <a class="btn me-cta" href="#form">לשיחת היכרות בחינם <span class="ar" aria-hidden="true">←</span></a>
       </div>
     </div>
   </section>
