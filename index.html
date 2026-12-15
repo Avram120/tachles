@@ -275,6 +275,9 @@ strong { font-weight: 700; color: #fff; }
 .flow li:last-child::after { display: none; }
 .flow li:last-child::before { background: var(--gold); }
 .flow b { color: #fff; display: block; }
+.built-h { font-size: 15px; font-weight: 800; color: var(--gold-mid); margin: 0 0 12px; }
+.chips.built { gap: 10px; }
+.chips.built li { font-size: 16px; font-weight: 600; color: #fff; border-color: rgba(201,151,74,.45); background: rgba(201,151,74,.08); padding: 7px 15px; }
 
 /* testimonials */
 .tgrid { display: grid; grid-template-columns: .9fr 1.1fr; gap: 20px; align-items: stretch; }
@@ -663,6 +666,8 @@ footer a { color: inherit; }
               <li>תוכניות לארגונים, תמחורים וחוזים.</li>
               <li>מערכות דיווח וניהול לקוחות.</li>
               <li>קורסים, סדנאות ותוכן.</li>
+              <li>מיתוג: לוגו, צבעים וסלוגן.</li>
+              <li>פליירים, מודעות וכתבות.</li>
             </ul>
           </div>
           <div class="me-card">
@@ -696,12 +701,10 @@ footer a { color: inherit; }
           <p class="muted">כיוון אחד שמתקדם עדיף על עשרה פתוחים.</p>
         </div>
         <div class="side">
-          <ol class="flow">
-            <li><b>דיוק הכיוון</b>מכמה רעיונות פתוחים, למוצר אחד.</li>
-            <li><b>קורס הורים של 12 מפגשים</b>נבנה מחומר קיים.</li>
-            <li><b>שאלון להורים</b>כדי להכיר את הקהל ולהתאים לו את התוכן.</li>
-            <li><b>ערב השקה</b>חומרים ופרסום.</li>
-          </ol>
+          <h3 class="built-h">מה בנינו</h3>
+          <ul class="chips built" aria-label="מה בנינו">
+            <li>דיוק הכיוון</li><li>מיתוג</li><li>בניית קורס</li><li>מצגות וחוברת</li><li>שאלון להורים</li><li>הפקת כנס</li><li>קופי ועיצוב</li><li>פליירים ומודעות</li><li>כתבות לעיתונות</li><li>מערך דיוור</li><li>חומרי מכירה</li>
+          </ul>
         </div>
       </div>
     </div>
