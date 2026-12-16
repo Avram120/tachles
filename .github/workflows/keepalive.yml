@@ -12,6 +12,8 @@ jobs:
       - name: Ping the database API (RLS returns an empty list; the request keeps the project active)
         run: |
           curl -fsS "${{ secrets.SUPABASE_URL }}/rest/v1/businesses?select=id&limit=1" -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" -o /dev/null -w "%{http_code}\n"
+      - name: Ping the dev project too (it also pauses after 7 idle days)
+        run: curl -fsS "${{ secrets.DEV_SUPABASE_URL }}/rest/v1/businesses?select=id&limit=1" -H "apikey: ${{ secrets.DEV_SUPABASE_ANON_KEY }}" -o /dev/null -w "%{http_code}\n"
       - name: Keep this schedule from being auto-disabled after 60 days without commits
         env:
           GH_TOKEN: ${{ github.token }}
