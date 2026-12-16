@@ -51,13 +51,53 @@
   const txt = (v) => (typeof v === "string" ? v.trim() : "");
 
   function newRec({ title = "", domainId = null, step = null, status = "active" } = {}) {
-    return { id: uid("r"), title, domainId, step, why: { text: "", blocker: "", resource: "", rule: null }, status, returnWhen: "", tasks: [], myView: "" };
+    return { id: uid("r"), title, domainId, step, stage: null, why: { text: "", blocker: "", resource: "", rule: null }, status, returnWhen: "", tasks: [], myView: "" };
   }
   function newTask(recId) { // recId only names the owner; the task is stored inside rec.tasks
     return { id: uid("t"), what: "", firstStep: "", pro: null, due: "", status: "todo", msIdx: null };
   }
   function newDilemma() { return { id: uid("d"), q: "", needed: "", returnWhen: "", status: "open", decision: "" }; }
-  function newNote(text) { return { id: uid("n"), text: text || "", at: new Date().toISOString() }; }
+  // forClient: Avraham marks a note "ללקוח" by hand; never on by default.
+  function newNote(text) { return { id: uid("n"), text: text || "", at: new Date().toISOString(), forClient: false }; }
+
+  // Ladder templates (Avraham picks one per client, then edits the names). Stage ids a..d, letters א..ד by index.
+  const LADDERS = {
+    team: ["לשמור על מה שעובד", "לכתוב ולהעביר תפעול בסיסי", "לבדוק את כל הכסף", "לכתוב את מבנה הארגון"],
+    solo: ["לשמור על מה שעובד", "לפנות זמן", "לבדוק את הכסף", "לבנות את מה שחסר"],
+  };
+  const STAGE_IDS = ["a", "b", "c", "d"];
+  const LETTERS = ["א", "ב", "ג", "ד"];
+
+  // key: "team" | "solo" | "none". Rec stages whose id is still in the ladder are kept; the rest are cleared.
+  function applyLadder(S, key) {
+    if (key !== "team" && key !== "solo" && key !== "none") return;
+    const names = LADDERS[key] || [];
+    S.ladder = names.map((name, i) => ({ id: STAGE_IDS[i], name }));
+    const ids = S.ladder.map((x) => x.id);
+    (S.recs || []).forEach((r) => { if (!ids.includes(r.stage)) r.stage = null; });
+  }
+
+  // Move a rec to another domain (null = general). Milestones belong to the old domain, so its tasks lose those links.
+  function setRecDomain(S, rec, domainId) {
+    const id = domainId || null;
+    if ((rec.domainId || null) === id) return;
+    rec.domainId = id;
+    (rec.tasks || []).forEach((t) => { t.msIdx = null; });
+  }
+
+  // Plans written before ladders carry the stage as a prefix in "why" ("שלב ג – ..."): move it to rec.stage.
+  const WHY_STAGE = /^\s*שלב\s+([אבגד])['׳]?\s*[–—\-:]\s*/;
+  function applyStageFromWhy(S) {
+    let n = 0;
+    (S.recs || []).forEach((r) => {
+      const m = r.why && typeof r.why.text === "string" && r.why.text.match(WHY_STAGE);
+      if (!m) return;
+      r.stage = STAGE_IDS[LETTERS.indexOf(m[1])];
+      r.why.text = r.why.text.slice(m[0].length);
+      n++;
+    });
+    return n;
+  }
 
   function freshJourney() {
     return JOURNEYS.map((j) => ({ id: j.id, name: j.name, steps: j.steps.map((name) => ({ name, state: "unknown", note: "", answers: {} })) }));
@@ -75,6 +115,9 @@
     if (!Array.isArray(S.recs)) S.recs = [];
     if (!Array.isArray(S.dilemmas)) S.dilemmas = [];
     if (!Array.isArray(S.notes)) S.notes = [];
+    if (!Array.isArray(S.ladder)) S.ladder = [];
+    S.recs.forEach((r) => { if (r && typeof r.stage !== "string") r.stage = null; });
+    S.notes.forEach((n) => { if (n && typeof n.forClient !== "boolean") n.forClient = false; });
     return S;
   }
 
@@ -165,7 +208,7 @@
     delete Sm.frozen;
 
     S.planV = 2;
-    return S;
+    return ensure(S);
   }
 
   function sortNote(S, noteId, target) {
@@ -342,5 +385,5 @@
     return out;
   }
 
-  globalThis.PlanModel = { JOURNEYS, MOVED_QS, JOURNEY_QS, REMOVED_QS, ST_NAME, migrate, ensure, newRec, newTask, newDilemma, newNote, sortNote, dilemmaSplit, notesNewest, pickPro, pickRule, removeMilestone, removeStep, activeHasContent, deactivateDomain, prefillStages, goalProgress, stepOf, exportPlan, recapJourney, recapPlan };
+  globalThis.PlanModel = { LADDERS, LETTERS, STAGE_IDS, applyLadder, applyStageFromWhy, setRecDomain, JOURNEYS, MOVED_QS, JOURNEY_QS, REMOVED_QS, ST_NAME, migrate, ensure, newRec, newTask, newDilemma, newNote, sortNote, dilemmaSplit, notesNewest, pickPro, pickRule, removeMilestone, removeStep, activeHasContent, deactivateDomain, prefillStages, goalProgress, stepOf, exportPlan, recapJourney, recapPlan };
 })();

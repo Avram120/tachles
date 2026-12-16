@@ -1,7 +1,7 @@
 """Port the local diagnosis map template into app/map.html (cloud version).
 Usage: python tools/port_map.py   (reads the template from J:, writes app/map.html)"""
 import pathlib, sys
-SRC = pathlib.Path(r"J:\האחסון שלי\ייעוץ עסקי\כלי אבחון\תבנית - מפת אבחון.html")
+SRC = pathlib.Path(r"J:\האחסון שלי\ייעוץ עסקי\מערכת תכל'ס\כלי אבחון (המפה המקומית הישנה)\תבנית - מפת אבחון.html")
 OUT = pathlib.Path(__file__).resolve().parents[1] / "app" / "map.html"
 VERSION = (pathlib.Path(__file__).resolve().parents[1] / "app" / "VERSION").read_text().strip()  # bump on every release
 

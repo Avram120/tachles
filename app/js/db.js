@@ -1,5 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
-import { SUPABASE_URL, SUPABASE_KEY } from "./config.js?v=15";
+import { SUPABASE_URL, SUPABASE_KEY } from "./config.js?v=16";
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -95,4 +95,109 @@ export async function listRules() {
   const { data, error, status } = await sb.from("rules").select("*").order("id");
   if (error) throw mapError(error, status);
   return data;
+}
+
+// ---- Publish to the client (admin only; RPCs and RLS check is_admin) ----
+const storageError = (error) => mapError(error, Number(error.statusCode || error.status) || 0);
+
+export async function getBusiness(id) {
+  const { data, error, status } = await sb.from("businesses").select("email,phone,track,stage,published_at").eq("id", id).single();
+  if (error) throw mapError(error, status);
+  return data;
+}
+export async function getMembers(id) {
+  const { data, error, status } = await sb.from("members").select("email,is_primary,last_seen_at").eq("business_id", id).order("email");
+  if (error) throw mapError(error, status);
+  return data || [];
+}
+// {version, published_at} of the client's current published plan, or null if never published.
+export async function getPublished(id) {
+  const { data, error, status } = await sb.from("published_plans").select("version,published_at").eq("business_id", id).maybeSingle();
+  if (error) throw mapError(error, status);
+  return data;
+}
+export async function publishPlan(id, view) {
+  const { data, error, status } = await sb.rpc("publish_plan", { p_business: id, p_view: view });
+  if (error) throw mapError(error, status);
+  return data;
+}
+export async function setMembers(id, emails, primary) {
+  const { error, status } = await sb.rpc("set_members", { p_business: id, p_emails: emails, p_primary: primary });
+  if (error) throw mapError(error, status);
+}
+export async function setTrack(id, track) {
+  const { error, status } = await sb.rpc("set_track", { p_business: id, p_track: track });
+  if (error) throw mapError(error, status);
+}
+// The plan PDF lives at plans/<id>/plan.pdf (private bucket).
+export async function uploadPdf(id, file) {
+  const { error } = await sb.storage.from("plans").upload(id + "/plan.pdf", file, { upsert: true, contentType: "application/pdf" });
+  if (error) throw storageError(error);
+}
+export async function hasPdf(id) {
+  const { data, error } = await sb.storage.from("plans").list(id, { search: "plan.pdf" });
+  if (error) throw storageError(error);
+  const f = (data || []).find((x) => x.name === "plan.pdf");
+  return f ? { exists: true, updated_at: f.updated_at || f.created_at || null } : { exists: false };
+}
+
+// ---- Weekly pulse + WhatsApp wordings (admin only; RPCs and RLS check is_admin) ----
+// Returns {rows, markFailed}. A failed mark_view_only is logged and the pulse still loads (with a warning).
+export async function pulse() {
+  let markFailed = false;
+  try {
+    const r1 = await sb.rpc("mark_view_only"); // diagnosis clients past day 90 → view_only, before reading the pulse
+    if (r1.error) { markFailed = true; console.error(r1.error); }
+  } catch (x) { markFailed = true; console.error(x); }
+  const { data, error, status } = await sb.rpc("pulse");
+  if (error) throw mapError(error, status);
+  const rows = data || [];
+  if (!rows.length) return { rows, markFailed };
+  // pulse() has no coaching_reason; read it so the reason field shows (and keeps) what was written before.
+  const b = await sb.from("businesses").select("id,coaching_reason").in("id", rows.map(r => r.business_id));
+  if (b.error) throw mapError(b.error, b.status);
+  const why = new Map((b.data || []).map(x => [x.id, x.coaching_reason || ""]));
+  return { rows: rows.map(r => ({ ...r, coaching_reason: why.get(r.business_id) || "" })), markFailed };
+}
+// Plans, progress and client tasks of every published client — only to name the task in {task}.
+export async function pulseTaskData() {
+  const [p, t, c] = await Promise.all([
+    sb.from("published_plans").select("business_id,view"),
+    sb.from("task_progress").select("business_id,task_id,status,reason,updated_at"),
+    sb.from("client_tasks").select("id,business_id,rec_id,what,created_at,deleted").eq("deleted", false),
+  ]);
+  const bad = p.error || t.error || c.error;
+  if (bad) throw mapError(bad, p.status || t.status || c.status);
+  return { plans: p.data || [], progress: t.data || [], clientTasks: c.data || [] };
+}
+export async function listTemplates() {
+  const { data, error, status } = await sb.from("msg_templates").select("key,text,approved,updated_at").order("key");
+  if (error) throw mapError(error, status);
+  return data || [];
+}
+export async function saveTemplate(key, text, approved) {
+  const { data, error, status } = await sb.from("msg_templates")
+    .update({ text, approved: !!approved, updated_at: new Date().toISOString() }).eq("key", key).select().single();
+  if (error) throw mapError(error, status);
+  return data;
+}
+// Only the arguments given (not undefined) are written. outcome: 'yes'|'no'|'later'|null.
+export async function setOutcome(id, outcome, reason, hours) {
+  const f = {};
+  if (outcome !== undefined) f.coaching_outcome = outcome || null;
+  if (reason !== undefined) f.coaching_reason = reason || "";
+  if (hours !== undefined) f.plan_hours = hours === "" || hours == null ? null : Number(hours);
+  const { error, status } = await sb.from("businesses").update(f).eq("id", id);
+  if (error) throw mapError(error, status);
+}
+// ---- Client messages (Task 6b): the contact form's messages, shown in the pulse until marked handled ----
+export async function pulseMessages() {
+  const { data, error, status } = await sb.from("client_messages")
+    .select("id,business_id,author_email,task_id,body,created_at").eq("handled", false).order("created_at", { ascending: false });
+  if (error) throw mapError(error, status);
+  return data || [];
+}
+export async function setMessageHandled(id, handled) {
+  const { error, status } = await sb.rpc("set_message_handled", { p_id: id, p_handled: !!handled });
+  if (error) throw mapError(error, status);
 }

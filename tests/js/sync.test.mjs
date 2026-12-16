@@ -93,3 +93,14 @@ test("forbidden stops without retry", async () => {
   mock.timers.tick(20000); await tick();
   assert.equal(n, 1);
 });
+
+test("isBlocked after a conflict (or forbidden), even with nothing pending", async () => {
+  for (const code of ["conflict", "forbidden"]) {
+    const { s } = setup(async () => { throw { code }; });
+    assert.equal(s.isBlocked(), false);
+    s.change({ a: 1 }); await s.flush();
+    assert.equal(s.hasPending(), false); // the old check let a stale publish through
+    assert.equal(s.isBlocked(), true, code);
+    mock.timers.reset();
+  }
+});

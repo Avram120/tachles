@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import "../../app/js/plan-model.js";
 
 const PM = globalThis.PlanModel;
-const FIXTURE = new URL("./fixtures/eli-2026-11-17.json", import.meta.url);
+const FIXTURE = new URL("./fixtures/client-sample.json", import.meta.url);
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const st = (state, note = "") => ({ state, note });
 
@@ -150,7 +150,7 @@ test("prefillStages keeps the old 5-stage prefill for marketing/sales/product so
   assert.deepEqual(PM.prefillStages("product", prodDef, ["ok", "weak", "ok", "missing"]).map((s) => s.state), ["ok", "weak", "ok", "missing"]);
 });
 
-test("migrate moves Eli's real answers to the journey", { skip: !existsSync(FIXTURE) && "Eli fixture missing" }, () => {
+test("migrate moves a real client's answers to the journey", { skip: !existsSync(FIXTURE) && "client-sample fixture missing (git-ignored)" }, () => {
   const S = PM.migrate(JSON.parse(readFileSync(FIXTURE, "utf8")));
   assert.ok(txtOf(step(S, "j1.0").answers["מאיפה הגיעו 5 הלקוחות האחרונים?"]));
   assert.ok(txtOf(step(S, "j2.1").answers["תתאר שיחה עם פונה מהרגע שהוא מתקשר ועד שהוא אומר כן."]));
@@ -196,7 +196,7 @@ test("migrate is idempotent", () => {
   assert.equal(twice.domains.product.stages.length, 4);
 });
 
-test("migrate keeps every text", { skip: !existsSync(FIXTURE) && "Eli fixture missing" }, () => {
+test("migrate keeps every text", { skip: !existsSync(FIXTURE) && "client-sample fixture missing (git-ignored)" }, () => {
   const input = JSON.parse(readFileSync(FIXTURE, "utf8"));
   const texts = [];
   (function walk(v, key) {
@@ -230,7 +230,7 @@ test("sortNote moves once", () => {
 
 test("new items have the right shapes and unique ids", () => {
   const r = PM.newRec({ title: "x", domainId: "money", step: "j3.2" });
-  assert.deepEqual({ ...r, id: 0 }, { id: 0, title: "x", domainId: "money", step: "j3.2", why: { text: "", blocker: "", resource: "", rule: null }, status: "active", returnWhen: "", tasks: [], myView: "" });
+  assert.deepEqual({ ...r, id: 0 }, { id: 0, title: "x", domainId: "money", step: "j3.2", stage: null, why: { text: "", blocker: "", resource: "", rule: null }, status: "active", returnWhen: "", tasks: [], myView: "" });
   const t = PM.newTask(r.id);
   assert.deepEqual({ ...t, id: 0 }, { id: 0, what: "", firstStep: "", pro: null, due: "", status: "todo", msIdx: null });
   const dl = PM.newDilemma();
@@ -309,7 +309,7 @@ test("v2 state with a missing or broken journey is rebuilt, other lists filled",
   const S = { version: 1, planV: 2, journey: "x", recs: [{ id: "r1" }], domains: {}, summary: {} };
   PM.migrate(S);
   assert.equal(S.journey.length, 4);
-  assert.deepEqual(S.recs, [{ id: "r1" }]);
+  assert.deepEqual(S.recs, [{ id: "r1", stage: null }]);
   assert.ok(Array.isArray(S.notes) && Array.isArray(S.dilemmas));
   const T = { planV: 2 };
   PM.ensure(T);
@@ -457,4 +457,77 @@ test("deactivateDomain removes the active domain and clears its tasks' milestone
   assert.deepEqual(S.summary.active.map((a) => a.domainId), ["sales"]);
   assert.equal(r.tasks[0].msIdx, null);
   assert.equal(o.tasks[0].msIdx, 0);
+});
+
+/* ---- ladder templates (phase 2, task 3) ---- */
+test("ensure adds ladder and rec.stage", () => {
+  const S = PM.ensure({ planV: 2, recs: [{ id: "r1", title: "x" }, { id: "r2", title: "y", stage: "b" }], notes: [{ id: "n1", text: "פתק" }] });
+  assert.deepEqual(S.ladder, []);
+  assert.equal(S.recs[0].stage, null);
+  assert.equal(S.recs[1].stage, "b");
+  assert.equal(S.notes[0].forClient, false);
+  assert.equal(PM.newNote("חדש").forClient, false);
+  assert.equal(PM.newRec({}).stage, null);
+  const old = PM.migrate(oldState());
+  assert.deepEqual(old.ladder, []);
+});
+
+test("applyLadder team gives 4 named stages", () => {
+  const S = PM.migrate(oldState());
+  PM.applyLadder(S, "team");
+  assert.deepEqual(S.ladder, [
+    { id: "a", name: "לשמור על מה שעובד" }, { id: "b", name: "לכתוב ולהעביר תפעול בסיסי" },
+    { id: "c", name: "לבדוק את כל הכסף" }, { id: "d", name: "לכתוב את מבנה הארגון" }]);
+  PM.applyLadder(S, "solo");
+  assert.deepEqual(S.ladder.map((x) => x.name), ["לשמור על מה שעובד", "לפנות זמן", "לבדוק את הכסף", "לבנות את מה שחסר"]);
+  assert.deepEqual(PM.LADDERS.team.length, 4);
+  assert.deepEqual(PM.LETTERS, ["א", "ב", "ג", "ד"]);
+});
+
+test("applyLadder keeps stages", () => {
+  const S = PM.migrate(oldState());
+  PM.applyLadder(S, "team");
+  const r = PM.newRec({ title: "x" }); r.stage = "c";
+  S.recs.push(r);
+  PM.applyLadder(S, "solo");
+  assert.equal(r.stage, "c");
+  PM.applyLadder(S, "none");
+  assert.deepEqual(S.ladder, []);
+  assert.equal(r.stage, null);
+});
+
+test("applyStageFromWhy reads and strips שלב ג –", () => {
+  const S = PM.migrate(oldState());
+  const a = PM.newRec({ title: "1. בדיקת כסף" }); a.why.text = "שלב ג – לדעת כמה נשאר בסוף החודש";
+  const b = PM.newRec({ title: "2. שיווק" }); b.why.text = "כי אין פניות";
+  const c = PM.newRec({ title: "3. נוהל" }); c.why.text = "שלב א - לשמור על מה שעובד";
+  S.recs.push(a, b, c);
+  assert.equal(PM.applyStageFromWhy(S), 2);
+  assert.deepEqual([a.stage, a.why.text], ["c", "לדעת כמה נשאר בסוף החודש"]);
+  assert.deepEqual([b.stage, b.why.text], [null, "כי אין פניות"]);
+  assert.deepEqual([c.stage, c.why.text], ["a", "לשמור על מה שעובד"]);
+  assert.equal(PM.applyStageFromWhy(S), 0);
+});
+
+test("setRecDomain moves the rec and drops its milestone links", () => {
+  const S = PM.migrate(oldState());
+  const r = PM.newRec({ title: "x", domainId: "money" }); r.stage = "b";
+  const t = PM.newTask(r.id); t.msIdx = 1; r.tasks.push(t);
+  S.recs.push(r);
+  PM.setRecDomain(S, r, "owner");
+  assert.deepEqual([r.domainId, r.stage, t.msIdx], ["owner", "b", null]);
+  PM.setRecDomain(S, r, "");
+  assert.equal(r.domainId, null);
+  t.msIdx = 0; PM.setRecDomain(S, r, null);
+  assert.equal(t.msIdx, 0); // same domain → links kept
+});
+
+test("applyLadder ignores an unknown key", () => {
+  const S = PM.migrate(oldState());
+  PM.applyLadder(S, "team");
+  const r = PM.newRec({ title: "x" }); r.stage = "c"; S.recs.push(r);
+  PM.applyLadder(S, "bogus");
+  PM.applyLadder(S, undefined);
+  assert.equal(S.ladder.length, 4);
+  assert.equal(r.stage, "c");
 });

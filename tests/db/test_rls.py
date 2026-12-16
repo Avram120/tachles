@@ -17,16 +17,17 @@ def test_stranger_sees_nothing(seeded, as_user):
     assert counts(as_user("s@x.com")) == (0, 0)
 
 
-def test_member_sees_own_business_only(seeded, as_user):
+def test_member_sees_no_raw_business_rows(seeded, as_user):
+    # Members get their business only through client_home(); raw rows hold Avraham's internals.
     cur = as_user("a@x.com")
-    rows = cur.execute("select id from businesses").fetchall()
-    assert [r[0] for r in rows] == [seeded["a"]]
+    assert cur.execute("select count(*) from businesses").fetchone()[0] == 0
     assert cur.execute("select count(*) from diagnoses").fetchone()[0] == 0
 
 
 def test_member_email_case_insensitive(seeded, as_user):
     cur = as_user("A@X.com")
-    assert cur.execute("select count(*) from businesses").fetchone()[0] == 1
+    assert cur.execute("select is_member(%s)", (seeded["a"],)).fetchone()[0] is True
+    assert cur.execute("select is_member(%s)", (seeded["b"],)).fetchone()[0] is False
 
 
 def test_save_increments_version(seeded, as_user):

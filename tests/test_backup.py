@@ -13,7 +13,9 @@ def test_encrypt_roundtrip_hebrew():
 
 def test_dump_reads_all_tables():
     d = backup.dump("dev")
-    assert set(d["tables"]) == set(backup.TABLES)
+    assert set(d["tables"]) == set(backup.TABLES)  # dev has every migration
+    assert d["missing_tables"] == []
+    assert isinstance(d["files"]["plans"], dict)
     assert d["env"] == "dev" and d["at"]
 
 

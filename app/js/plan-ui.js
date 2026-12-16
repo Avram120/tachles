@@ -106,6 +106,33 @@
     const out = [...m.entries()];
     return [...out.filter(([c]) => c !== GENERAL), ...out.filter(([c]) => c === GENERAL)];
   }
+  // Active recs grouped by ladder stage, in ladder order (empty stages kept), recs without a stage last (only if any): [[stage|null, recs]].
+  function stageGroups(S) {
+    const ladder = S.ladder || [];
+    const live = (S.recs || []).filter((r) => r.status !== "frozen");
+    const ids = ladder.map((x) => x.id);
+    const out = ladder.map((x) => [x, live.filter((r) => r.stage === x.id)]);
+    const none = live.filter((r) => !ids.includes(r.stage));
+    if (none.length) out.push([null, none]);
+    return out;
+  }
+  const stageLabel = (S, id) => {
+    const i = (S.ladder || []).findIndex((x) => x.id === id);
+    return i < 0 ? "" : "שלב " + globalThis.PlanModel.LETTERS[i] + " · " + (S.ladder[i].name || "");
+  };
+
+  // "+ המלצה בשלב X": a new active rec in that stage; its domain is picked on the card.
+  function stageRec(S, stageId) {
+    const r = globalThis.PlanModel.newRec({});
+    r.stage = stageId;
+    S.recs.push(r);
+    return r;
+  }
+  // Domain select options for a rec: live (not removed) domains, then general.
+  function domainOptions(S, all) {
+    return [...all.filter((d) => !(S.removed || []).includes(d.id)).map((d) => [d.id, d.name]), ["", GENERAL]];
+  }
+
   // A frozen rec made from a master rule ("+ כלל לכל הלקוח").
   function ruleRec(rule) {
     const PM = globalThis.PlanModel;
@@ -207,25 +234,30 @@
         steps.filter((o) => o.ref.split(".")[0] === j.id).map((o) => h("option", { value: o.ref }, o.name)))));
     stepSel.value = rec.step || "";
     stepSel.addEventListener("change", () => { rec.step = stepSel.value || null; touch(); });
+    const domSel = select(domainOptions(S, ALL()), rec.domainId || "", (v) => { PM.setRecDomain(S, rec, v); touch(); redraw(); }, "תחום");
     const state = h("div", { class: "kinds" }, [["active", "פעיל"], ["frozen", "מוקפא"]].map(([k, n]) =>
       h("button", { class: rec.status === k ? "on" : "", onclick: () => { rec.status = k; touch(); redraw(); } }, n)));
     const del = h("button", { class: "del", title: "מחיקת ההמלצה", onclick: () =>
       ask("למחוק את ההמלצה \"" + (rec.title || "") + "\" וכל המשימות שלה?", "כן, למחוק", () => { S.recs.splice(S.recs.indexOf(rec), 1); touch(); redraw(); }) }, "✕");
     return h("div", { class: "rec" },
       h("div", { class: "rhead" }, inp(rec, "title", "מה ממליצים"), state, del),
-      showDomain && rec.domainId && domName(rec.domainId) ? h("span", { class: "tag" }, domName(rec.domainId)) : null,
       h("div", { class: "rwhy" }, h("label", {}, "למה"), inp(rec.why, "text", "למה זה חשוב"),
         h("input", { class: "sm", placeholder: "חסם", value: rec.why.blocker || "", oninput: (e) => { rec.why.blocker = e.target.value; touch(); } }),
         h("input", { class: "sm", placeholder: "משאב", value: rec.why.resource || "", oninput: (e) => { rec.why.resource = e.target.value; touch(); } }),
         h("button", { class: "add", onclick: () => rulePicker((r) => { PM.pickRule(rec, r); touch(); drawRule(); }) }, "כלל"), ruleBox),
-      h("div", { class: "rmeta" }, h("label", {}, "צעד במסע"), stepSel,
+      h("div", { class: "rmeta" },
+        h("label", {}, "תחום"), domSel,
+        (S.ladder || []).length ? h("label", {}, "שלב") : null,
+        (S.ladder || []).length ? select([["", "— בלי שלב —"], ...S.ladder.map((x) => [x.id, stageLabel(S, x.id)])], rec.stage,
+          (v) => { rec.stage = v || null; touch(); redraw(); }, "שלב בסולם") : null,
+        h("label", {}, "צעד במסע"), stepSel,
         rec.status === "frozen" ? h("label", {}, "מתי חוזרים") : null, rec.status === "frozen" ? inp(rec, "returnWhen", "מתי חוזרים לזה") : null),
       mine(rec, "myView"),
       h("div", { class: "tasks" }, rec.tasks.map((t) => taskRow(t, rec))),
       h("button", { class: "add", onclick: () => { rec.tasks.push(PM.newTask(rec.id)); touch(); redraw(); } }, "+ משימה"));
   }
 
-  function domainBlock(a, ai) {
+  function domainBlock(a, ai, withRecs) {
     const PM = globalThis.PlanModel;
     const d = ALL().find((x) => x.id === a.domainId);
     if (!d) return null;
@@ -250,11 +282,12 @@
       prog = h("p", { class: "prog" }, "התקדמות: " + g.done + " מתוך " + g.total + (g.by === "milestones" ? " אבני דרך" : " משימות"));
     }
     const recs = S.recs.filter((r) => r.domainId === a.domainId && r.status !== "frozen");
+    const recBox = withRecs ? [h("div", { class: "recs" }, recs.map((r) => recCard(r))),
+      h("button", { class: "add", onclick: () => { S.recs.push(PM.newRec({ domainId: a.domainId })); touch(); redraw(); } }, "+ המלצה")]
+      : [h("p", { class: "note" }, recs.length ? recs.length + " המלצות בתחום – מסודרות לפי השלבים למטה" : "אין עדיין המלצות בתחום")];
     return h("div", { class: "active-dom" }, h("h3", {}, d.name),
       h("div", { class: "cols", style: "gap:12px;margin:8px 0" }, h("div", { class: "q" }, h("label", {}, "מטרה"), ta(a, "goal", "מה רוצים להשיג, במילים", 2)), goalBox(a)),
-      prog, ms, mine(a, "myView"),
-      h("div", { class: "recs" }, recs.map((r) => recCard(r))),
-      h("button", { class: "add", onclick: () => { S.recs.push(PM.newRec({ domainId: a.domainId })); touch(); redraw(); } }, "+ המלצה"));
+      prog, ms, mine(a, "myView"), ...recBox);
   }
 
   function ideaRow(rec) {
@@ -278,6 +311,31 @@
     const box = modal("רעיון חדש", h("div", { class: "q" }, h("label", {}, "קטגוריה"), sel),
       h("div", { class: "q" }, h("label", {}, "הרעיון"), title), h("button", { class: "tool on", onclick: go }, "הוספה"));
     title.focus();
+  }
+
+  // Ladder: template (team / solo / none), then the stage names are free text.
+  const sameNames = (key) => {
+    const names = globalThis.PlanModel.LADDERS[key] || [];
+    return (S.ladder || []).length === names.length && S.ladder.every((x, i) => x.name === names[i]);
+  };
+  function ladderRow() {
+    const PM = globalThis.PlanModel;
+    const ladder = S.ladder;
+    const staged = (S.recs || []).filter((r) => r.stage).length;
+    const pickT = (key) => {
+      const go = () => { PM.applyLadder(S, key); touch(); redraw(); };
+      if (key === "none" && staged) ask("להוריד את הסולם? " + staged + " המלצות יאבדו את השלב שלהן.", "כן, להוריד", go);
+      else if (key !== "none" && ladder.length && !sameNames("team") && !sameNames("solo")) ask("להחליף את שמות השלבים שכתבת בשמות של התבנית? השלבים של ההמלצות נשמרים.", "כן, להחליף", go);
+      else go();
+    };
+    const tpl = h("div", { class: "kinds" }, [["team", "עסק עם צוות"], ["solo", "עצמאי"], ["none", "בלי סולם"]].map(([k, n]) =>
+      h("button", { class: (k === "none" ? !ladder.length : sameNames(k)) ? "on" : "", onclick: () => pickT(k) }, n)));
+    const names = ladder.map((x, i) => h("div", { class: "lstep" }, h("b", {}, PM.LETTERS[i]), inp(x, "name", "שם השלב")));
+    const old = ladder.length && (S.recs || []).some((r) => r.why && /^\s*שלב\s+[אבגד]/.test(r.why.text || ""));
+    return h("div", { class: "box ladder", style: "margin-bottom:20px" },
+      h("h3", {}, "סולם השלבים"), tpl,
+      ladder.length ? h("div", { class: "lsteps" }, names) : h("p", { class: "note" }, "בלי סולם – ההמלצות מסודרות לפי תחום."),
+      old ? h("button", { class: "add", onclick: () => { PM.applyStageFromWhy(S); touch(); redraw(); } }, "לקרוא את השלב מתוך 'למה' (\"שלב א – …\")") : null);
   }
 
   function viewPlan() {
@@ -305,8 +363,18 @@
         touch(); redraw();
       } }, d.name + " (" + ((S.domains[d.id] || {}).score ?? "") + ")");
     }));
-    const act = Sm.active.map((a, i) => domainBlock(a, i)).filter(Boolean);
+    const hasLadder = (S.ladder || []).length > 0;
+    const act = Sm.active.map((a, i) => domainBlock(a, i, !hasLadder)).filter(Boolean);
     const general = S.recs.filter((r) => r.status !== "frozen" && (!r.domainId || !Sm.active.some((a) => a.domainId === r.domainId)));
+    const recsBox = hasLadder
+      ? h("div", { class: "box", style: "margin-bottom:20px" }, h("h3", {}, "המלצות לפי שלבים"),
+        stageGroups(S).map(([st, rs]) => h("div", { class: "sgrp" },
+          h("h4", {}, st ? stageLabel(S, st.id) : "בלי שלב"),
+          h("div", { class: "recs" }, rs.map((r) => recCard(r, true))),
+          st ? h("button", { class: "add", onclick: () => { stageRec(S, st.id); touch(); redraw(); } }, "+ המלצה בשלב " + PM.LETTERS[S.ladder.indexOf(st)]) : null)))
+      : h("div", { class: "box", style: "margin-bottom:20px" }, h("h3", {}, "המלצות כלליות"),
+        h("div", { class: "recs" }, general.map((r) => recCard(r, true))),
+        h("button", { class: "add", onclick: () => { S.recs.push(PM.newRec({})); touch(); redraw(); } }, "+ המלצה"));
     const groups = ideaGroups(S, domName);
     const ideas = h("details", { class: "box ideas", open: true },
       h("summary", {}, h("h3", {}, "מאגר רעיונות וכיוונים")),
@@ -316,11 +384,9 @@
         h("button", { class: "add", onclick: () => addIdea(live) }, "+ רעיון"),
         h("button", { class: "add", onclick: () => rulePicker((r) => { S.recs.push(ruleRec(r)); touch(); redraw(); }) }, "+ כלל לכל הלקוח")));
     return h("section", {},
-      h("h1", {}, "התוכנית"), head,
+      h("h1", {}, "התוכנית"), head, ladderRow(),
       h("div", { class: "box", style: "margin-bottom:20px" }, h("h3", {}, "תחומים פעילים"), pick, act.length ? act : h("p", { class: "note" }, "בחר תחומים למעלה.")),
-      h("div", { class: "box", style: "margin-bottom:20px" }, h("h3", {}, "המלצות כלליות"),
-        h("div", { class: "recs" }, general.map((r) => recCard(r, true))),
-        h("button", { class: "add", onclick: () => { S.recs.push(PM.newRec({})); touch(); redraw(); } }, "+ המלצה")),
+      recsBox,
       ideas,
       mine(Sm, "myView", "מה אני חושב על התוכנית"));
   }
@@ -392,7 +458,9 @@
         h("button", { class: "tool", onclick: () => domainPicker("להמלצה – באיזה תחום?", true, (id) => sort({ kind: "rec", domainId: id })) }, "להמלצה"),
         h("button", { class: "tool", onclick: () => sort({ kind: "dilemma" }) }, "לדילמה"),
         h("button", { class: "tool", onclick: () => domainPicker("ל'מה ידוע' – באיזה תחום?", false, (id) => sort({ kind: "known", domainId: id })) }, "ל'מה ידוע'"),
-        h("button", { class: "tool", onclick: () => ask("למחוק את הפתק?", "כן, למחוק", () => sort({ kind: "delete" })) }, "מחק")));
+        h("button", { class: "tool", onclick: () => ask("למחוק את הפתק?", "כן, למחוק", () => sort({ kind: "delete" })) }, "מחק"),
+        h("button", { class: "tool fc" + (n.forClient === true ? " on" : ""), title: "הלקוח יראה את הפתק תחת 'מה עוד עלה'",
+          onclick: () => { n.forClient = n.forClient !== true; touch(); redraw(); } }, n.forClient === true ? "✓ ללקוח" : "ללקוח")));
   }
 
   function viewNotes() {
@@ -401,7 +469,7 @@
     const list = PM.notesNewest(S);
     return h("section", {},
       h("h1", {}, "פתקים"),
-      h("p", { class: "note jtop" }, "מה שנרשם תוך כדי. ממיינים כל פתק למקום שלו. ", h("b", { class: "nhint" }, "הלקוח יראה את הפתקים.")),
+      h("p", { class: "note jtop" }, "מה שנרשם תוך כדי. ממיינים כל פתק למקום שלו. ", h("b", { class: "nhint" }, "הלקוח רואה רק פתקים שסימנת 'ללקוח'.")),
       list.length ? h("div", { class: "pnotes" }, list.map(noteRow)) : h("p", { class: "note" }, "אין פתקים פתוחים."));
   }
 
@@ -430,7 +498,7 @@
         close();
       };
       i.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); else if (e.key === "Escape") close(); });
-      const bar = h("div", { id: "noteBar", class: "notebar" }, i, h("small", { class: "nhint" }, "הלקוח יראה את הפתקים"),
+      const bar = h("div", { id: "noteBar", class: "notebar" }, i, h("small", { class: "nhint" }, "נשאר אצלך, אלא אם תסמן 'ללקוח'"),
         h("button", { class: "tool on", onclick: go }, "שמירה"), h("button", { class: "tool", onclick: close }, "ביטול"));
       document.body.append(bar);
       i.focus();
@@ -453,5 +521,5 @@
   globalThis.viewDilemmas = viewDilemmas;
   globalThis.viewNotes = viewNotes;
   globalThis.noteButton = noteButton;
-  globalThis.PlanUI = { stepRef, stepQs, viewJourney, viewPlan, viewDilemmas, viewNotes, noteButton, stepOptions, recCategory, ideaGroups, ruleRec, RULE_DOMAIN };
+  globalThis.PlanUI = { stepRef, stepQs, viewJourney, viewPlan, viewDilemmas, viewNotes, noteButton, stepOptions, recCategory, ideaGroups, ruleRec, RULE_DOMAIN, stageGroups, stageRec, domainOptions };
 })();

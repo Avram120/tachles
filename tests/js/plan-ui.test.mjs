@@ -56,3 +56,26 @@ test("step options list every journey step with its ref", () => {
   assert.equal(o.length, 16);
   assert.deepEqual(o[5], { ref: "j2.1", name: "שיחת היכרות", journey: "מפנייה לסגירה" });
 });
+
+test("stage groups: active recs by ladder stage in ladder order, no-stage last", () => {
+  const S = PM.migrate({ version: 1, domains: {}, summary: {} });
+  PM.applyLadder(S, "solo");
+  const r = (title, stage, status = "active") => { const x = PM.newRec({ title, status }); x.stage = stage; return x; };
+  S.recs.push(r("x", null), r("b1", "b"), r("a1", "a"), r("f", "a", "frozen"), r("b2", "b"));
+  const g = UI.stageGroups(S);
+  assert.deepEqual(g.map(([s, rs]) => [s && s.id, rs.map((x) => x.title)]), [["a", ["a1"]], ["b", ["b1", "b2"]], ["c", []], ["d", []], [null, ["x"]]]);
+});
+
+test("+ המלצה בשלב: new active rec with the stage set and no domain yet", () => {
+  const S = PM.migrate({ version: 1, domains: {}, summary: {} });
+  PM.applyLadder(S, "team");
+  const r = UI.stageRec(S, "c");
+  assert.deepEqual([r.stage, r.status, r.domainId], ["c", "active", null]);
+  assert.ok(S.recs.includes(r));
+});
+
+test("domain options: live domains, then general", () => {
+  const all = [{ id: "money", name: "כסף" }, { id: "team", name: "צוות" }, { id: "owner", name: "בעלים" }];
+  const S = { removed: ["team"] };
+  assert.deepEqual(UI.domainOptions(S, all), [["money", "כסף"], ["owner", "בעלים"], ["", "כללי"]]);
+});

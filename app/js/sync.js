@@ -42,6 +42,8 @@ export function createSync({ remoteSave, localKey, delayMs = 800, retryMs = 5000
     async flush() { clearTimeout(timer); await run(); },
     setVersion(v) { version = v; },
     hasPending() { return pending !== null || !!inFlight; },
+    // true after a conflict/forbidden: nothing more is saved, so this tab's map may be out of date
+    isBlocked() { return blocked; },
   };
 }
 

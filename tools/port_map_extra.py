@@ -57,6 +57,8 @@ def apply(s, rep):
     s = apply_plan(s, rep)
     s = apply_notes(s, rep)
     s = apply_recap(s, rep)
+    s = apply_ladder(s, rep)
+    s = apply_publish(s, rep)
     return s
 
 
@@ -214,4 +216,46 @@ def apply_recap(s, rep):
     a = s.index("function viewSummary(){")
     b = s.index("\n/* ---------- save / load ---------- */", a)
     s = s[:a] + s[b + 1:]
+    return s
+
+
+# ---- Phase 2, Task 3: ladder row and stage groups in the plan, "ללקוח" on notes, client view script ----
+LADDER_CSS = (".ladder .lsteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}"
+              ".lstep{display:flex;gap:6px;align-items:center}.lstep b{color:var(--bronze);font-size:18px}.lstep input{font-size:14px;padding:6px 8px}"
+              ".sgrp{margin-top:14px}.sgrp h4{margin:0 0 4px;color:var(--bronze)}"
+              ".pnote .fc.on{background:var(--ivory)}"
+              "@media (max-width:900px){.ladder .lsteps{grid-template-columns:1fr 1fr}}\n")
+
+
+def apply_ladder(s, rep):
+    s = rep(s, '<script src="./js/plan-ui.js?v=__V__"></script>',
+            '<script src="./js/plan-ui.js?v=__V__"></script><script src="./js/client-view.js?v=__V__"></script>')
+    s = rep(s, "</style>", LADDER_CSS + "</style>")
+    return s
+
+
+# ---- Phase 2, Task 4: "פרסום ללקוח" button + publish panel (logic lives in app/js/publish-ui.js) ----
+PUBLISH_CSS = (".pub>div{width:min(640px,94vw);max-height:88vh}"
+               ".pub .phd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.pub .phd h2{margin:0}"
+               ".psec{border-top:1px solid var(--line);padding:10px 0}.psec h3{margin:0 0 6px;font-size:16px}"
+               ".psec textarea{width:100%;font-size:15px;font-family:inherit}.prim{display:grid;gap:2px;margin-top:6px;font-size:14px}.prim small{color:var(--bronze)}"
+               ".pub .blocks li{color:#B5523B}.pub .warns li{color:var(--bronze)}.pub .ok{color:var(--muted)}.pub .ack{font-weight:700}"
+               ".psum{font-weight:700;margin:12px 0 4px}.pmsg{min-height:1.4em;margin:4px 0}.pmsg.err{color:#B5523B;font-weight:700}"
+               ".pub .row button:disabled{opacity:.45;cursor:not-allowed}\n")
+PUBLISH_WIRE = """<script type="module">
+import * as db from "./js/db.js?v=__V__";
+document.getElementById("bPub").onclick = () => {
+  if (window.__sync) PublishUI.open({ db, bid: new URLSearchParams(location.search).get("b"), sync: window.__sync });
+};
+</script>
+"""
+
+
+def apply_publish(s, rep):
+    s = rep(s, '  <div class="more"><button class="tool" id="bMore"',
+            '  <button class="tool" id="bPub" title="מה הלקוח יראה, מי נכנס, ופרסום">פרסום ללקוח</button>\n  <div class="more"><button class="tool" id="bMore"')
+    s = rep(s, '<script src="./js/client-view.js?v=__V__"></script>',
+            '<script src="./js/client-view.js?v=__V__"></script><script src="./js/publish-ui.js?v=__V__"></script>')
+    s = rep(s, "</body>\n</html>", PUBLISH_WIRE + "</body>\n</html>")
+    s = rep(s, "</style>", PUBLISH_CSS + "</style>")
     return s

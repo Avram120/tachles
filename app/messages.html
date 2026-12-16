@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>נוסחי הודעות – תכל'ס</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=16">
+<style>
+.tpl{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;margin-bottom:12px}
+.tpl-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.tpl h3{margin:0;font-size:17px}
+.tpl small{color:var(--muted);font-size:14px}
+.tpl textarea{font:inherit;font-size:16px;width:100%;min-height:96px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;resize:vertical}
+.st{font-size:13px;border-radius:999px;padding:1px 10px;white-space:nowrap}
+.st.ok{color:#2F7D4F;border:1px solid #2F7D4F;background:#fff}
+.st.draft{background:var(--gold-l);border:1px solid var(--gold)}
+.prev{font-size:14px;color:var(--muted);margin:0}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.acts .btn{padding:8px 16px;font-size:15px}
+.acts .msg{font-size:13px}.acts .msg.ok{color:#2F7D4F}.acts .msg.bad{color:#B5523B}
+.hint{color:var(--muted);font-size:15px;margin:-8px 0 16px}
+</style>
+</head>
+<body>
+<header class="top"><img src="logo.png" alt="תכל'ס"><span class="who"><a href="./">← לקוחות</a> · <span id="who"></span></span></header>
+<main class="wrap"><h2>נוסחי הודעות</h2>
+<p class="hint">ההודעות שיוצאות מהדופק השבועי בוואטסאפ. אפשר לשלב: {first} שם פרטי · {business} שם העסק · {day} היום בתוכנית · {task} המשימה. נוסח שלא אושר מסומן בדופק "טיוטה". שינוי בנוסח מאושר מחזיר אותו לטיוטה עד שתאשר שוב.</p>
+<p class="err hidden" id="err"></p>
+<div id="box"><p class="empty">טוען…</p></div></main>
+<script src="js/pulse-model.js?v=16"></script>
+<script type="module">
+import { requireAdmin, listTemplates, saveTemplate } from "./js/db.js?v=16";
+const PM = globalThis.PulseModel;
+const LABELS = {
+  help: ["צריך עזרה", "הלקוח סימן «לא ברור לי» או «צריך עזרה» במשימה"],
+  ending: ["לקראת סיום", "ימים 80–90 בתוכנית"],
+  quiet: ["שקט", "לא נכנס יותר מעשרה ימים"],
+  stuck: ["תקוע", "השבוע לא סומנה ולא נבחרה משימה"],
+  new: ["חדש", "שלושת הימים הראשונים"],
+  moving: ["מתקדם", "עובד על התוכנית"],
+  view_only: ["צפייה בלבד", "90 הימים הסתיימו"],
+};
+const SAMPLE = { name: "ישראל ישראלי", business: "העסק לדוגמה", day: 84, task: "נוהל גבייה" };
+const me = await requireAdmin();
+document.getElementById("who").textContent = me.email;
+const box = document.getElementById("box"), err = document.getElementById("err");
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, attrs); e.append(...kids.filter(k => k != null)); return e; };
+
+function card(t) {
+  const [title, when] = LABELS[t.key] || [t.key, ""];
+  const st = el("span");
+  const ta = el("textarea", { value: t.text });
+  const prev = el("p", { className: "prev" });
+  const msg = el("span", { className: "msg" });
+  const showState = () => {
+    const changed = ta.value.trim() !== t.text.trim(); // same rule as saving: spaces alone don't undo an approval
+    st.className = "st " + (t.approved && !changed ? "ok" : "draft");
+    st.textContent = t.approved && !changed ? "מאושר" : "טיוטה";
+    prev.textContent = "כך זה ייראה: " + PM.fill(ta.value, SAMPLE);
+  };
+  ta.oninput = () => { msg.textContent = ""; showState(); };
+  const save = el("button", { className: "link", type: "button", textContent: "שמירה" });
+  const approve = el("button", { className: "btn", type: "button", textContent: "מאשר את הנוסח" });
+  const run = async (approved) => {
+    const text = ta.value.trim();
+    if (!text) { msg.className = "msg bad"; msg.textContent = "ההודעה ריקה."; ta.focus(); return; }
+    save.disabled = approve.disabled = true; msg.textContent = "";
+    try {
+      // Plain save keeps the approval only if the text did not change.
+      const saved = await saveTemplate(t.key, text, approved === true ? true : (text === t.text.trim() && t.approved));
+      Object.assign(t, saved); ta.value = t.text;
+      msg.className = "msg ok"; msg.textContent = t.approved ? "אושר ונשמר" : "נשמר כטיוטה";
+    } catch (x) { console.error(x); msg.className = "msg bad"; msg.textContent = "לא הצלחתי לשמור. בדוק את החיבור ונסה שוב."; }
+    save.disabled = approve.disabled = false; showState();
+  };
+  save.onclick = () => run(false);
+  approve.onclick = () => run(true);
+  showState();
+  return el("section", { className: "tpl" },
+    el("div", { className: "tpl-head" }, el("div", {}, el("h3", { textContent: title }), when ? el("small", { textContent: when }) : null), st),
+    ta, prev, el("div", { className: "acts" }, approve, save, msg));
+}
+
+try {
+  const rows = await listTemplates();
+  const rank = k => { const i = PM.ORDER.indexOf(k); return i < 0 ? 99 : i; };
+  rows.sort((a, b) => rank(a.key) - rank(b.key) || a.key.localeCompare(b.key));
+  box.replaceChildren(...(rows.length ? rows.map(card) : [el("p", { className: "empty", textContent: "אין נוסחים במערכת." })]));
+} catch (x) {
+  console.error(x);
+  box.replaceChildren(); err.textContent = "לא הצלחתי לטעון את הנוסחים. נסה לרענן."; err.classList.remove("hidden");
+}
+</script>
+</body>
+</html>

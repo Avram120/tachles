@@ -1,0 +1,312 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import "../../app/js/client-model.js";
+
+const CM = globalThis.ClientModel;
+const clone = (x) => JSON.parse(JSON.stringify(x));
+
+// Small invented plan (a team ladder): stage a has recs 1–2, stage b has rec 3, stages c/d are empty.
+function teamView() {
+  return {
+    v: 1, client: { name: "דני כהן", business: "נגרות בהזמנה" },
+    vision: "נגרייה קטנה ומבוקשת", bigGoal: "עשרה פרויקטים בחודש", goal90: "שישה פרויקטים בחודש",
+    ladder: [{ id: "a", name: "לשמור על מה שעובד" }, { id: "b", name: "לכתוב ולהעביר תפעול בסיסי" },
+      { id: "c", name: "לבדוק את כל הכסף" }, { id: "d", name: "לכתוב את מבנה הארגון" }],
+    domains: [
+      { id: "marketing", name: "שיווק ולקוחות", level: "חלש", line: "", known: [], stages: [], active: false, goal: "", target: "", kind: "" },
+      { id: "money", name: "כסף, ניהול ומערכות", level: "כמעט לא קיים", line: "אין מעקב", known: [],
+        stages: [{ name: "כסף נכנס", state: "עובד" }, { name: "כסף יוצא", state: "חלש" }], active: true, goal: "לדעת כמה נשאר", target: "דוח חודשי", kind: "count" },
+    ],
+    recs: [
+      { id: "r1", num: 1, title: "מחיר אחיד", stage: "a", domainId: "money", why: "", tasks: [{ id: "t1", what: "מחיר אחיד וקבוע" }, { id: "t2", what: "נוהל ביטול" }] },
+      { id: "r2", num: 2, title: "גבייה", stage: "a", domainId: "money", why: "", tasks: [{ id: "t3", what: "נוהל גבייה" }] },
+      { id: "r3", num: 3, title: "מעקב", stage: "b", domainId: null, why: "", tasks: [{ id: "t4", what: "מעקב קבוע" }, { id: "t5", what: "חישוב עלות עובד" }] },
+    ],
+    journey: [], ideas: [], dilemmas: [], notes: [], pdf: false, publishedFrom: null,
+  };
+}
+const prog = (o) => new Map(Object.entries(o).map(([k, status]) => [k, { status, week_of: null }]));
+
+test("mergeProgress keeps known tasks and ignores unknown task ids", () => {
+  const m = CM.mergeProgress(teamView(), [
+    { task_id: "t1", status: "done", week_of: "2026-11-15", reason: null, note: "הלך טוב" },
+    { task_id: "zz", status: "done", week_of: null },
+  ]);
+  assert.equal(m.get("t1").status, "done");
+  assert.equal(m.get("t1").week_of, "2026-11-15");
+  assert.equal(m.get("t1").note, "הלך טוב");
+  assert.equal(m.has("zz"), false);
+  assert.equal(m.size, 1);
+});
+
+test("weekStart of Saturday 2026-11-21 is 2026-11-15 (Sunday)", () => {
+  assert.equal(CM.weekStart("2026-11-21"), "2026-11-15");
+  assert.equal(CM.weekStart("2026-11-15"), "2026-11-15");
+  assert.equal(CM.weekStart(new Date(2026, 10, 19, 23, 30)), "2026-11-15");
+  assert.equal(CM.weekStart("2026-11-01"), "2026-11-01");
+  assert.equal(CM.weekStart("2026-12-02"), "2026-11-29");
+});
+
+test("currentStage is the first not-finished stage, with its letter", () => {
+  assert.deepEqual(CM.currentStage(teamView(), new Map()), { id: "a", letter: "א", name: "לשמור על מה שעובד" });
+});
+
+test("currentStage skips completed stages (not_relevant counts as finished)", () => {
+  const p = prog({ t1: "done", t2: "not_relevant", t3: "done" });
+  assert.deepEqual(CM.currentStage(teamView(), p), { id: "b", letter: "ב", name: "לכתוב ולהעביר תפעול בסיסי" });
+});
+
+test("currentStage is null without a ladder, and when every stage is finished", () => {
+  const v = teamView(); v.ladder = []; v.recs.forEach((r) => { r.stage = null; });
+  assert.equal(CM.currentStage(v, new Map()), null);
+  assert.equal(CM.currentStage(teamView(), prog({ t1: "done", t2: "done", t3: "done", t4: "done", t5: "done" })), null);
+});
+
+test("weekTasks lists this week's picked tasks in path order", () => {
+  const p = new Map([
+    ["t4", { status: "doing", week_of: "2026-11-15" }],
+    ["t1", { status: "todo", week_of: "2026-11-15" }],
+    ["t3", { status: "todo", week_of: "2026-11-08" }],
+  ]);
+  const w = CM.weekTasks(teamView(), p, "2026-11-19");
+  assert.deepEqual(w.map((x) => x.taskId), ["t1", "t4"]);
+  assert.deepEqual(w[0], { recId: "r1", recNum: 1, recTitle: "מחיר אחיד", taskId: "t1", what: "מחיר אחיד וקבוע", status: "todo", mine: false });
+  assert.equal(w[1].status, "doing");
+});
+
+test("nextTask is the first task not done and not not_relevant (stage → rec → task order)", () => {
+  assert.deepEqual(CM.nextTask(teamView(), new Map()), { recNum: 1, recId: "r1", taskId: "t1" });
+  assert.deepEqual(CM.nextTask(teamView(), prog({ t1: "done", t2: "not_relevant" })), { recNum: 2, recId: "r2", taskId: "t3" });
+  assert.deepEqual(CM.nextTask(teamView(), prog({ t1: "postponed" })), { recNum: 1, recId: "r1", taskId: "t1" });
+  assert.equal(CM.nextTask(teamView(), prog({ t1: "done", t2: "done", t3: "done", t4: "done", t5: "not_relevant" })), null);
+});
+
+test("dayOf counts calendar days from the publish date (publish day = 1)", () => {
+  const biz = { track: "diagnosis", published_at: "2026-08-01T15:00:00" };
+  assert.equal(CM.dayOf(biz, new Date(2026, 7, 1, 9)), 1);
+  assert.equal(CM.dayOf(biz, new Date(2026, 7, 2, 1)), 2);
+  assert.equal(CM.dayOf(biz, new Date(2026, 9, 29, 12)), 90);
+  assert.equal(CM.dayOf({ track: "diagnosis", published_at: null }, new Date()), null);
+});
+
+test("isViewOnly: day 91 diagnosis true / coaching false; the server flag wins", () => {
+  const day91 = new Date(2026, 9, 30, 12);
+  assert.equal(CM.isViewOnly({ track: "diagnosis", published_at: "2026-08-01T15:00:00", view_only: false }, day91), true);
+  assert.equal(CM.isViewOnly({ track: "coaching", published_at: "2026-08-01T15:00:00", view_only: false }, day91), false);
+  assert.equal(CM.isViewOnly({ track: "diagnosis", published_at: "2026-08-01T15:00:00", view_only: false }, new Date(2026, 9, 29, 12)), false);
+  assert.equal(CM.isViewOnly({ track: "coaching", published_at: "2026-08-01T15:00:00", view_only: true }, new Date(2026, 7, 2)), true);
+});
+
+test("contact feedback strings exist", () => {
+  assert.equal(CM.FEEDBACK.contactTitle, "מוזמן לפנות אלינו");
+  assert.equal(CM.FEEDBACK.contactSent, "קיבלנו. נחזור אליך.");
+  assert.equal(CM.FEEDBACK.contactRate, "שלחת הרבה פניות היום – נחזור אליך בהקדם.");
+  assert.equal(CM.feedbackFor("contactSent"), "קיבלנו. נחזור אליך.");
+  assert.equal(CM.rpcMessage({ message: "rate_limited" }), CM.FEEDBACK.contactRate);
+  assert.match(CM.rpcMessage({ message: "bad_message" }), /2000/);
+  assert.match(CM.rpcMessage({ message: "view_only" }), /צפייה/);
+});
+
+test("taskOptions lists every task in path order with its recommendation number", () => {
+  const v = CM.mergeClientTasks(teamView(), [{ id: "c1", rec_id: "r1", what: "שלי", created_at: "2026-11-01", deleted: false }]);
+  const opts = CM.taskOptions(v);
+  assert.deepEqual(opts.map((o) => o.id), ["t1", "t2", "c1", "t3", "t4", "t5"]);
+  assert.equal(opts[0].label, "1. מחיר אחיד וקבוע");
+  assert.equal(opts[2].label, "1. שלי");
+  assert.deepEqual(CM.taskOptions(null), []);
+});
+
+test("client area has no WhatsApp link to Avraham", async () => {
+  const fs = await import("node:fs");
+  const dir = new URL("../../app/js/", import.meta.url);
+  const files = fs.readdirSync(dir).filter((f) => /^client.*\.js$/.test(f)).map((f) => new URL(f, dir));
+  files.push(new URL("../../app/client.html", import.meta.url));
+  assert.ok(files.length >= 5);
+  for (const f of files) assert.ok(!/wa\.me/.test(fs.readFileSync(f, "utf8")), String(f));
+  const cfg = fs.readFileSync(new URL("../../app/js/config.js", import.meta.url), "utf8");
+  assert.ok(!/AVRAHAM_WA|wa\.me/.test(cfg));
+  assert.equal(CM.waLink, undefined);
+  assert.equal(CM.WA, undefined);
+});
+
+test("authMessage maps errors", () => {
+  assert.equal(CM.authMessage({ message: "Token has expired", code: "otp_expired" }), "הקוד פג. לשלוח קוד חדש?");
+  assert.equal(CM.authMessage({ message: "Token has expired or is invalid", code: "otp_expired" }), "הקוד לא נכון. בדוק ונסה שוב");
+  assert.equal(CM.authMessage({ message: "Invalid token" }), "הקוד לא נכון. בדוק ונסה שוב");
+  assert.equal(CM.authMessage({ message: "email rate limit exceeded", status: 429 }), "חכה דקה ונסה שוב");
+  assert.equal(CM.authMessage({ message: "For security purposes, you can only request this after 42 seconds." }), "חכה דקה ונסה שוב");
+  assert.equal(CM.authMessage({ message: "boom" }), "משהו לא עבד. נסה שוב");
+  assert.equal(CM.authMessage(null), "משהו לא עבד. נסה שוב");
+});
+
+test("rpcMessage turns server errors into plain words", () => {
+  assert.match(CM.rpcMessage({ message: "view_only" }), /לצפייה/);
+  assert.match(CM.rpcMessage({ message: "unknown_task" }), /רענן/);
+  assert.match(CM.rpcMessage({ message: "forbidden" }), /גישה/);
+  assert.match(CM.rpcMessage({ message: "Failed to fetch" }), /נשמר/);
+});
+
+test("mergeClientTasks appends mine after Avraham's, oldest first, skipping deleted and unknown recs", () => {
+  const v = teamView(), before = clone(v);
+  const out = CM.mergeClientTasks(v, [
+    { id: "c2", rec_id: "r1", what: "לשאול את רואה החשבון", created_at: "2026-11-19T10:00:00Z", deleted: false },
+    { id: "c1", rec_id: "r1", what: "לבדוק מחירים אצל מתחרים", created_at: "2026-11-18T10:00:00Z", deleted: false },
+    { id: "c3", rec_id: "r1", what: "נמחקה", created_at: "2026-11-18T09:00:00Z", deleted: true },
+    { id: "c4", rec_id: "rX", what: "המלצה שכבר לא קיימת", created_at: "2026-11-18T09:00:00Z", deleted: false },
+  ]);
+  assert.deepEqual(out.recs[0].tasks.map((t) => t.id), ["t1", "t2", "c1", "c2"]);
+  assert.equal(out.recs[0].tasks[2].mine, true);
+  assert.equal(out.recs[0].tasks[0].mine, undefined);
+  assert.equal(out.recs[0].tasks[2].what, "לבדוק מחירים אצל מתחרים");
+  assert.deepEqual(v, before, "the published view is not touched");
+  // client tasks count in progress and in the path
+  const p = CM.mergeProgress(out, [{ task_id: "c1", status: "done", week_of: null }]);
+  assert.equal(p.get("c1").status, "done");
+});
+
+test("recProgress excludes not_relevant from the total", () => {
+  const rec = teamView().recs[2];
+  assert.deepEqual(CM.recProgress(rec, new Map()), { done: 0, total: 2 });
+  assert.deepEqual(CM.recProgress(rec, prog({ t4: "done", t5: "not_relevant" })), { done: 1, total: 1 });
+  assert.deepEqual(CM.recProgress(rec, prog({ t4: "doing" })), { done: 0, total: 2 });
+});
+
+test("stageDone when the stage's last task is done", () => {
+  const v = teamView();
+  assert.equal(CM.stageDone(v, prog({ t1: "done", t2: "done" }), "a"), false);
+  assert.equal(CM.stageDone(v, prog({ t1: "done", t2: "done", t3: "done" }), "a"), true);
+  assert.equal(CM.stageDone(v, prog({ t1: "done", t2: "not_relevant", t3: "done" }), "a"), true);
+  assert.equal(CM.stageDone(v, new Map(), "c"), false, "a stage without tasks is never 'completed'");
+});
+
+test("feedbackFor done is deterministic per task and uses the drafted lines", () => {
+  const a = CM.feedbackFor("done", { taskId: "t1" });
+  assert.equal(CM.feedbackFor("done", { taskId: "t1" }), a);
+  assert.ok(CM.FEEDBACK.done.includes(a));
+  assert.equal(CM.FEEDBACK.done.length, 3);
+  const seen = new Set(["t1", "t2", "t3", "t4", "t5", "t6", "c1", "c2"].map((id) => CM.feedbackFor("done", { taskId: id })));
+  assert.ok(seen.size > 1, "rotates between the lines");
+});
+
+test("feedbackFor fills the other events", () => {
+  assert.equal(CM.feedbackFor("stageDone", { letter: "א", name: "לשמור על מה שעובד" }), "סיימת את שלב א – לשמור על מה שעובד. זה בסיס אמיתי.");
+  assert.equal(CM.feedbackFor("postponeAsk"), "מה עצר?");
+  assert.equal(CM.feedbackFor("needHelp"), "קיבלנו. מוזמן לפנות אלינו – נשמח לעזור.");
+  assert.equal(CM.feedbackFor("notRelevant"), "הבנו. זה נשאר אצלנו לשיחה הבאה.");
+  assert.deepEqual(CM.FEEDBACK.reasons, { no_time: "אין זמן", unclear: "לא ברור לי", need_help: "צריך עזרה", other: "אחר" });
+  assert.equal(CM.feedbackFor("nope"), "");
+});
+
+test("groupRecs: by ladder stage when there is a ladder, otherwise by domain", () => {
+  const g = CM.groupRecs(teamView());
+  assert.deepEqual(g.map((x) => x.title), ["שלב א – לשמור על מה שעובד", "שלב ב – לכתוב ולהעביר תפעול בסיסי"]);
+  assert.deepEqual(g[0].recs.map((r) => r.id), ["r1", "r2"]);
+  const v = teamView(); v.ladder = []; v.recs.forEach((r) => { r.stage = null; });
+  const g2 = CM.groupRecs(v);
+  assert.deepEqual(g2.map((x) => x.title), ["כסף, ניהול ומערכות", "כללי"]);
+  assert.deepEqual(g2[1].recs.map((r) => r.id), ["r3"]);
+});
+
+test("domainColor is stable per domain and falls back for general recs", () => {
+  const v = teamView();
+  assert.equal(CM.domainColor(v, "money"), CM.domainColor(v, "money"));
+  assert.notEqual(CM.domainColor(v, "money"), CM.domainColor(v, "marketing"));
+  assert.equal(CM.domainColor(v, null), CM.DOMAIN_FALLBACK);
+});
+
+test("moreSections: ideas by domain, waiting domains, dilemmas, notes; empty ones left out", () => {
+  const v = teamView();
+  v.ideas = [
+    { id: "i1", title: "אתר חדש", why: "כדי להיראות", returnWhen: "אחרי החגים", domainId: "marketing" },
+    { id: "i2", title: "קרן חירום", why: "", returnWhen: "", domainId: null },
+  ];
+  v.dilemmas = [{ id: "d1", q: "לגייס עובד?", needed: "מספרים", returnWhen: "בעוד חודש", status: "open", decision: "" }];
+  const s = CM.moreSections(v);
+  assert.deepEqual(s.ideas.map((g) => g.title), ["שיווק ולקוחות", "כללי"]);
+  assert.equal(s.ideas[0].items[0].returnWhen, "אחרי החגים");
+  assert.deepEqual(s.waiting.map((d) => d.id), ["marketing"]);
+  assert.equal(s.dilemmas.length, 1);
+  assert.deepEqual(s.notes, []);
+  assert.equal(CM.moreEmpty(s), false);
+  const e = teamView(); e.domains.forEach((d) => { d.active = true; });
+  assert.equal(CM.moreEmpty(CM.moreSections(e)), true);
+});
+
+test("stateClass maps state words to chip colors", () => {
+  assert.equal(CM.stateClass("עובד"), "ok");
+  assert.equal(CM.stateClass("חלש"), "weak");
+  assert.equal(CM.stateClass("חסר"), "missing");
+  assert.equal(CM.stateClass("לא ידוע"), "unknown");
+  assert.equal(CM.stateClass("משהו"), "unknown");
+});
+
+test("firstName takes the first word", () => {
+  assert.equal(CM.firstName(" דני  כהן "), "דני");
+  assert.equal(CM.firstName(""), "");
+});
+
+test("reasonFor: a status change sends no reason; only the reason actions set one", () => {
+  for (const a of ["done", "doing", "todo", "postponed", "not_relevant"]) assert.equal(CM.reasonFor(a, "need_help"), null, a);
+  assert.equal(CM.reasonFor("postponeReason", "need_help"), "need_help");
+  assert.equal(CM.reasonFor("postponeReason", "unclear"), "unclear");
+  assert.equal(CM.reasonFor("postponeReason", "bogus"), null);
+  assert.equal(CM.reasonFor("notRelevantReason"), "not_relevant");
+});
+
+test("closesStage fires when the stage's last open task becomes done or not_relevant, once", () => {
+  const v = teamView();
+  const before = prog({ t1: "done", t2: "done" });
+  assert.equal(CM.closesStage(v, before, prog({ t1: "done", t2: "done", t3: "done" }), "a"), true);
+  assert.equal(CM.closesStage(v, before, prog({ t1: "done", t2: "done", t3: "not_relevant" }), "a"), true);
+  assert.equal(CM.closesStage(v, before, prog({ t1: "done", t2: "done", t3: "doing" }), "a"), false);
+  const closed = prog({ t1: "done", t2: "done", t3: "done" });
+  assert.equal(CM.closesStage(v, closed, prog({ t1: "done", t2: "done", t3: "not_relevant" }), "a"), false, "already closed");
+  assert.equal(CM.closesStage(v, before, prog({ t1: "done", t2: "done", t3: "done" }), null), false, "no stage (no ladder)");
+});
+
+test("client-facing helper lines live in FEEDBACK", () => {
+  for (const k of ["whyOptional", "codeResent", "pdfError", "howWent"]) assert.equal(typeof CM.FEEDBACK[k], "string", k);
+});
+
+test("withLock runs once per key, skips while held, and always releases (also when fn throws)", async () => {
+  const locks = new Map();
+  let release;
+  const first = CM.withLock(locks, "t1", () => new Promise((r) => { release = r; }));
+  assert.equal(locks.has("t1"), true, "held while in flight");
+  assert.deepEqual(await CM.withLock(locks, "t1", async () => 1), { ran: false }, "second call on the same key is skipped");
+  assert.deepEqual(await CM.withLock(locks, "t2", async () => 2), { ran: true, value: 2 }, "other keys are free");
+  release(7);
+  assert.deepEqual(await first, { ran: true, value: 7 });
+  assert.equal(locks.has("t1"), false);
+  const boom = new Error("Failed to fetch");
+  assert.deepEqual(await CM.withLock(locks, "t1", async () => { throw boom; }), { ran: true, error: boom });
+  assert.equal(locks.has("t1"), false, "released after a throw");
+  assert.deepEqual(await CM.withLock(locks, "t1", () => { throw boom; }), { ran: true, error: boom }, "sync throw too");
+  assert.equal(locks.has("t1"), false);
+});
+
+test("whenFree waits for the in-flight call on that key", async () => {
+  const locks = new Map(), order = [];
+  let release;
+  const first = CM.withLock(locks, "t1", () => new Promise((r) => { release = r; })).then(() => order.push("save"));
+  const wait = CM.whenFree(locks, "t1").then(() => order.push("note"));
+  release(); await Promise.all([first, wait]);
+  assert.deepEqual(order, ["save", "note"]);
+  await CM.whenFree(locks, "nothing"); // resolves at once
+});
+
+test("page texts live in FEEDBACK (load error, delete confirmation, progress line, saving)", () => {
+  assert.equal(CM.feedbackFor("deleteConfirm", { what: "נוהל ביטול" }), "למחוק את המשימה «נוהל ביטול»?");
+  assert.equal(CM.feedbackFor("progressLine", { done: 2, total: 4 }), "2 מתוך 4 בהמלצה הזו.");
+  for (const k of ["loadFailTitle", "loadFail", "saving"]) assert.equal(typeof CM.FEEDBACK[k], "string", k);
+});
+
+test("rpcMessage: note too long; no-access copy has no call to action", () => {
+  assert.equal(CM.rpcMessage({ message: "bad_note" }), "ההערה ארוכה מדי");
+  assert.equal(CM.FEEDBACK.noAccess, "אם לדעתך זו טעות – פנה למי ששלח לך את הקישור.");
+  assert.doesNotMatch(CM.FEEDBACK.noAccess, /מוזמן לפנות/);
+});
+
+test("authMessage: email not entered by Avraham", () => {
+  assert.match(CM.authMessage({ message: "not_a_client", status: 403 }), /לא רשום אצלנו/);
+});

@@ -7,11 +7,44 @@
 <title>מערכת תכל'ס</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=15">
+<link rel="stylesheet" href="css/app.css?v=16">
+<style>
+.pulse{display:grid;gap:10px;margin-bottom:28px}
+.pulse-intro{color:var(--muted);font-size:15px;margin:-8px 0 12px}
+.pr{background:var(--paper);border:1px solid var(--line);border-inline-start:5px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:6px;overflow-wrap:anywhere}
+.pr.f-message,.pr.f-help,.pr.f-quiet{border-inline-start-color:#B5523B}.pr.f-ending,.pr.f-stuck{border-inline-start-color:var(--gold)}
+.pr.f-new,.pr.f-moving{border-inline-start-color:#5E7D4F}.pr.f-writing{border-inline-start-color:var(--bronze)}
+.pr-head{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.pr-head .n{font-weight:700}.pr-head .b{color:var(--muted);font-size:15px;flex:1 1 auto}
+.pr .flag{font-weight:700;border-radius:999px;padding:1px 10px;font-size:14px;background:#fff;border:1px solid var(--line)}
+.pr.f-message .flag,.pr.f-help .flag,.pr.f-quiet .flag{color:#B5523B;border-color:#B5523B}.pr.f-ending .flag,.pr.f-stuck .flag{color:var(--bronze);border-color:var(--gold)}
+.pr.f-new .flag,.pr.f-moving .flag{color:#5E7D4F;border-color:#5E7D4F}
+.pr-facts{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--muted)}
+.pr-note{font-size:14px;margin:0}.pr-note b{color:var(--bronze);font-weight:500}
+.pr-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pr-acts .btn{padding:7px 16px;font-size:15px;text-decoration:none}
+.pr-acts .btn[aria-disabled="true"],.pr-acts .btn:disabled{opacity:.45;cursor:not-allowed;background:var(--charcoal)}
+.pr-acts a.link{font-size:15px}
+.draft{font-size:12px;border-radius:999px;padding:1px 8px;background:var(--gold-l);border:1px solid var(--gold)}
+.pr-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px;border-top:1px solid var(--line);padding-top:8px}
+.pr-form select,.pr-form input{font:inherit;font-size:15px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.pr-form input.why{flex:1 1 200px}.pr-form input.hours{width:90px}
+.pulse-warn{margin:0;font-size:14px;color:var(--bronze);background:#fff;border:1px solid var(--gold);border-radius:10px;padding:8px 12px}
+.pr-msgs{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.pr-msg{background:#fff;border:1px solid var(--gold);border-radius:10px;padding:8px 12px;display:grid;gap:4px;font-size:15px}
+.pr-msg .meta{font-size:13px;color:var(--muted)}.pr-msg .body{white-space:pre-wrap;margin:0}
+.pr-msg .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.pr-msg .bad{color:#B5523B;font-size:13px}
+.pr-more{font-size:13px;color:var(--bronze);padding-inline-start:12px}
+.pr-form .ok{color:#2F7D4F;font-size:13px}.pr-form .bad{color:#B5523B;font-size:13px}
+</style>
 </head>
 <body>
-<header class="top"><img src="logo.png" alt="תכל'ס"><span class="who"><a href="pros.html">אנשי מקצוע</a> · <span id="who"></span> · <a href="#" id="out">יציאה</a></span></header>
-<main class="wrap"><div class="head"><h2>הלקוחות שלי</h2><button class="btn" id="add">+ לקוח חדש</button></div>
+<header class="top"><img src="logo.png" alt="תכל'ס"><span class="who"><a href="pros.html">אנשי מקצוע</a> · <a href="messages.html">נוסחי הודעות</a> · <span id="who"></span> · <a href="#" id="out">יציאה</a></span></header>
+<main class="wrap"><h2>הדופק השבועי</h2>
+<p class="pulse-intro">מי צריך מגע השבוע – הדחוף למעלה.</p>
+<div class="pulse" id="pulse"><p class="empty">טוען…</p></div>
+<div class="head"><h2>הלקוחות שלי</h2><button class="btn" id="add">+ לקוח חדש</button></div>
 <form class="newc hidden" id="newc">
   <label>שם הלקוח<input name="name" required autocomplete="off"></label>
   <label>שם העסק<input name="business" autocomplete="off"></label>
@@ -20,8 +53,9 @@
   <div class="row"><button class="btn" type="submit">פתיחת מפה</button><button class="link" type="button" id="cancel">ביטול</button></div>
   <p class="err hidden" id="newErr"></p>
 </form><div class="list" id="list"><p class="empty">טוען…</p></div></main>
+<script src="js/pulse-model.js?v=16"></script>
 <script type="module">
-import { requireAdmin, listBusinesses, signOut, STAGES, addClient } from "./js/db.js?v=15";
+import { requireAdmin, listBusinesses, signOut, STAGES, addClient, pulse, pulseTaskData, listTemplates, setOutcome, pulseMessages, setMessageHandled } from "./js/db.js?v=16";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const when = d => d ? new Date(d).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "עוד לא נשמר";
 const me = await requireAdmin();
@@ -38,6 +72,132 @@ form.onsubmit = async (e) => {
   try { const id = await addClient(name, form.business.value.trim(), form.email.value.trim(), form.phone.value.trim()); location.href = "map.html?b=" + id; }
   catch (x) { err.textContent = "לא הצלחתי ליצור את הלקוח. בדוק את החיבור ונסה שוב."; err.classList.remove("hidden"); form.querySelector("[type=submit]").disabled = false; }
 };
+// ---- הדופק השבועי: built from DOM nodes only; data never goes through innerHTML ----
+const PM = globalThis.PulseModel;
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k.includes("-")) e.setAttribute(k, v); else e[k] = v; } e.append(...kids.filter(k => k != null && k !== false)); return e; };
+const pulseBox = document.getElementById("pulse");
+
+function outcomeForm(r, refresh) {
+  const sel = el("select", { "aria-label": "ליווי" },
+    el("option", { value: "", textContent: "ליווי? —" }),
+    ...Object.entries(PM.OUTCOMES).map(([v, t]) => el("option", { value: v, textContent: t })));
+  sel.value = r.coaching_outcome || "";
+  const why = el("input", { className: "why", placeholder: "למה? (מה הוא אמר)", value: r.coaching_reason || "" });
+  const msg = el("span");
+  const save = el("button", { className: "btn", type: "button", textContent: "שמירה", style: "padding:6px 14px;font-size:15px" });
+  save.onclick = async () => {
+    save.disabled = true; msg.className = ""; msg.textContent = "";
+    try { await setOutcome(r.business_id, sel.value || null, why.value.trim()); r.coaching_outcome = sel.value || null; r.coaching_reason = why.value.trim(); refresh(); msg.className = "ok"; msg.textContent = "נשמר"; }
+    catch (x) { console.error(x); msg.className = "bad"; msg.textContent = "לא נשמר. נסה שוב."; }
+    save.disabled = false;
+  };
+  return el("div", { className: "pr-form" }, el("span", { textContent: "ממשיך לליווי?" }), sel, why, save, msg);
+}
+
+function hoursForm(r, refresh) {
+  const inp = el("input", { className: "hours", type: "number", min: "0", step: "0.5", value: r.plan_hours ?? "", "aria-label": "שעות כתיבה" });
+  const msg = el("span");
+  const save = el("button", { className: "btn", type: "button", textContent: "שמירה", style: "padding:6px 14px;font-size:15px" });
+  save.onclick = async () => {
+    const v = inp.value.trim();
+    if (v !== "" && !(Number(v) >= 0)) { msg.className = "bad"; msg.textContent = "מספר שעות לא תקין."; return; }
+    save.disabled = true; msg.className = ""; msg.textContent = "";
+    try { await setOutcome(r.business_id, undefined, undefined, v); r.plan_hours = v === "" ? null : Number(v); refresh(); msg.className = "ok"; msg.textContent = "נשמר"; }
+    catch (x) { console.error(x); msg.className = "bad"; msg.textContent = "לא נשמר. נסה שוב."; }
+    save.disabled = false;
+  };
+  return el("div", { className: "pr-form" }, el("span", { textContent: "שעות כתיבת התוכנית:" }), inp, save, msg);
+}
+
+function factNodes(r, f) {
+  const day = r.day == null ? null : (r.track === "diagnosis" ? "יום " + r.day + "/90" : "יום " + r.day);
+  return [
+    day, "נכנס: " + PM.ago(r.last_seen),
+    f !== "writing" ? "בוצעו השבוע: " + (r.done_7d || 0) : null,
+    r.not_relevant > 0 ? "לא רלוונטי: " + r.not_relevant : null,
+    r.client_added > 0 ? "הוסיף משימות: " + r.client_added : null,
+    r.plan_hours != null ? "שעות כתיבה: " + r.plan_hours : null,
+    r.coaching_outcome ? "ליווי: " + (PM.OUTCOMES[r.coaching_outcome] || r.coaching_outcome) : null,
+  ].filter(Boolean).map(t => el("span", { textContent: t }));
+}
+
+// One send button: a link when there is a target, else a disabled button saying what is missing.
+const sendBtn = (label, url, missing) => url
+  ? el("a", { className: "btn", href: url, target: "_blank", rel: "noopener", textContent: label })
+  : el("button", { className: "btn", type: "button", disabled: true, textContent: missing });
+
+// The client's unhandled messages (newest first, up to 3): text, task, reply by email, "טופל ✓".
+function messageList(r, msgs) {
+  const shown = msgs.slice(0, 3);
+  return el("ul", { className: "pr-msgs", "aria-label": "פניות מהלקוח" }, ...shown.map(m => {
+    const err = el("span");
+    const done = el("button", { className: "link", type: "button", textContent: "טופל ✓" });
+    done.onclick = async () => {
+      done.disabled = true; err.className = ""; err.textContent = "";
+      try { await setMessageHandled(m.id, true); loadPulse(); }
+      catch (x) { console.error(x); err.className = "bad"; err.textContent = "לא נשמר. נסה שוב."; done.disabled = false; }
+    };
+    const reply = PM.mailTo(m.author_email || r.email, PM.mailSubject(r), "");
+    return el("li", { className: "pr-msg" },
+      el("span", { className: "meta", textContent: when(m.created_at) + " · " + (m.author_email || "") + (m.task ? " · לגבי: " + m.task : "") }),
+      el("p", { className: "body", textContent: m.body }),
+      el("div", { className: "row" },
+        reply ? el("a", { className: "link", href: reply, target: "_blank", rel: "noopener", textContent: "השב במייל" }) : null,
+        done, err));
+  }), msgs.length > shown.length ? el("li", { className: "pr-more", textContent: msgs.length - shown.length === 1 ? "ועוד פנייה אחת" : "ועוד " + (msgs.length - shown.length) + " פניות" }) : null);
+}
+
+function pulseRow(r, f, tpl, msgs, tf) {
+  const facts = el("div", { className: "pr-facts" }, ...factNodes(r, f));
+  const refresh = () => facts.replaceChildren(...factNodes(r, f)); // a save shows at once, no reload
+  const acts = el("div", { className: "pr-acts" });
+  // A message row is written to with the wording of the flag it has without the message.
+  if (PM.templateKey(tf)) {
+    const text = tpl ? PM.fill(tpl.text, r) : null;
+    acts.append(sendBtn("וואטסאפ", text && PM.waTo(r.phone, text), tpl ? "אין טלפון" : "אין נוסח"),
+      sendBtn("מייל", text && PM.mailTo(r.email, PM.mailSubject(r), text), tpl ? "אין מייל" : "אין נוסח"));
+    if (tpl && !tpl.approved) acts.append(el("span", { className: "draft", textContent: "טיוטה", title: "הנוסח עוד לא אושר – אפשר לאשר בנוסחי הודעות" }));
+  }
+  acts.append(el("a", { className: "link", href: "map.html?b=" + encodeURIComponent(r.business_id), textContent: "פתיחת המפה" }));
+  return el("div", { className: "pr f-" + f },
+    el("div", { className: "pr-head" }, el("span", { className: "n", textContent: r.name || "" }),
+      el("span", { className: "b", textContent: r.business || "" }), el("span", { className: "flag", textContent: PM.WORDS[f] })),
+    facts,
+    r.last_note ? el("p", { className: "pr-note" }, el("b", { textContent: "איך הלך? " }), r.last_note) : null,
+    msgs && msgs.length ? messageList(r, msgs) : null,
+    acts,
+    PM.showOutcome(r) ? outcomeForm(r, refresh) : null,
+    f === "writing" ? hoursForm(r, refresh) : null);
+}
+
+async function loadPulse() {
+  let rows, markFailed;
+  try { ({ rows, markFailed } = await pulse()); }
+  catch (x) { console.error(x); pulseBox.replaceChildren(el("p", { className: "empty", textContent: "לא הצלחתי לטעון את הדופק. נסה לרענן." })); return; }
+  const [tpls, td, msgs] = await Promise.all([
+    listTemplates().catch(x => { console.error(x); return []; }),
+    pulseTaskData().catch(x => { console.error(x); return null; }),
+    pulseMessages().catch(x => { console.error(x); return []; }),
+  ]);
+  const byKey = new Map(tpls.map(t => [t.key, t]));
+  const now = new Date();
+  if (!rows.length) { pulseBox.replaceChildren(...(markFailed ? [el("p", { className: "pulse-warn", textContent: "שים לב: לא הצלחתי לעדכן מי עבר ל\"צפייה בלבד\"." })] : []), el("p", { className: "empty", textContent: "עדיין אין לקוחות בכתיבה או עם תוכנית." })); return; }
+  const warn = markFailed ? el("p", { className: "pulse-warn", textContent: "שים לב: לא הצלחתי לעדכן מי עבר ל\"צפייה בלבד\". הדופק מוצג, אבל ייתכן שלקוח אחרי יום 90 עדיין מסומן כפעיל." }) : null;
+  pulseBox.replaceChildren(...(warn ? [warn] : []), ...PM.order(rows, now).map(r => {
+    const f = PM.flag(r, now), tf = PM.templateFlag(r, now);
+    const mine = msgs.filter(m => m.business_id === r.business_id);
+    if (td) {
+      const view = (td.plans.find(p => p.business_id === r.business_id) || {}).view;
+      const own = td.clientTasks.filter(c => c.business_id === r.business_id);
+      const t = PM.tasks(view, td.progress.filter(p => p.business_id === r.business_id), own, now);
+      r.task = tf === "help" ? (t.help || t.next) : t.next;
+      mine.forEach(m => { if (m.task_id) m.task = PM.taskName(view, own, m.task_id); });
+    }
+    return pulseRow(r, f, byKey.get(PM.templateKey(tf)), mine, tf);
+  }));
+}
+loadPulse();
+
 try {
   const rows = await listBusinesses();
   list.innerHTML = rows.length ? rows.map(b => `

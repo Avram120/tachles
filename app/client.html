@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>התוכנית שלי – תכל'ס</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=16">
+</head>
+<body class="ca">
+<div id="app"><main class="gate"><img src="logo.png" alt="תכל'ס" class="gate-logo"><p>טוען…</p></main></div>
+<div id="toast" class="ca-toast" role="status" aria-live="polite"></div>
+<script src="js/client-model.js?v=16"></script>
+<script type="module">
+import { sb } from "./js/db.js?v=16";
+import { start } from "./js/client.js?v=16";
+start(sb).catch((e) => {
+  console.error(e);
+  document.getElementById("app").textContent = "משהו לא עבד. רענן את הדף ונסה שוב.";
+});
+</script>
+</body>
+</html>
