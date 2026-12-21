@@ -348,8 +348,8 @@ h1,h2,h3{margin:0;line-height:1.15}
   <div style="margin-top:6px"><a href="/privacy.html">מדיניות פרטיות</a><a href="/accessibility.html">הצהרת נגישות</a></div>
 </footer>
 
-<script src="assets/game-content.js?v=20261221k"></script>
-<script src="assets/plays.js?v=20261221l"></script>
+<script src="assets/game-content.js?v=20261221m"></script>
+<script src="assets/plays.js?v=20261221m"></script>
 <script>
 (function(){
 "use strict";
@@ -627,7 +627,7 @@ function feedback(stage, v, r, next, last){
   var play = window.PLAYS && window.PLAYS[v._key];
   if (play) { var pb = document.createElement("div"); pb.className = "pl-box"; fb.insertBefore(pb, fb.querySelector(".next")); try { play(pb); } catch (e) { pb.remove(); } }
   fb.scrollIntoView({ behavior:"smooth", block:"nearest" });
-  var b = fb.querySelector("button"); b.focus({preventScroll:true});
+  var b = fb.querySelector(".next button"); b.focus({preventScroll:true});
   b.addEventListener("click", next);
 }
 
