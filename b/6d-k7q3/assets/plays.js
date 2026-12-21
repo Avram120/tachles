@@ -3,6 +3,7 @@
 var st=document.createElement("style");st.textContent=".pl-box{margin-top:18px;padding:14px;border-radius:14px;border:1px solid var(--g4);background:rgba(201,151,74,.06)}\n.pl-ask{font-weight:700;color:var(--g1);margin:0 0 10px;font-size:16px}\n.pl-verdict{font-weight:700;margin:8px 0}\n.pl-verdict.ok{color:var(--ok)} .pl-verdict.so{color:var(--g1)}\n.pl-lab{font-size:14px;color:var(--text2);margin:10px 0 6px}\n.pl-chips{display:flex;flex-wrap:wrap;gap:6px}\n.pl-chip{font:inherit;font-size:14px;padding:7px 12px;border-radius:20px;border:1px solid var(--line);background:var(--smoke);color:var(--text);cursor:pointer}\n.pl-chip.on{background:var(--gold);color:#1a1712;border-color:transparent;font-weight:700}\n.pl-box input[type=text],.pl-box input[type=number]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#121211;color:var(--text)}\n.pl-out{margin-top:14px;padding:14px;border-radius:14px;border:1px solid var(--g3);background:rgba(201,151,74,.10)}\n.pl-out h4{margin:0 0 6px;color:var(--g1);font-size:15px}\n.pl-out p{margin:0;font-size:17px;font-weight:500}\n.pl-out .big{font-size:26px;font-weight:900;color:var(--g1)}\n.pl-btn{display:inline-block;margin-top:10px;font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:10px;border:none;background:var(--gold);color:#1a1712;cursor:pointer}\n.pl-chat{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}\n.pl-b{max-width:86%;padding:9px 13px;border-radius:14px;font-size:16px}\n.pl-b.them{align-self:flex-end;background:#2f2e2a;border-bottom-left-radius:4px}\n.pl-b.me{align-self:flex-start;background:#3a3221;border:1px solid var(--g4);border-bottom-right-radius:4px}\n.pl-who{font-size:12px;color:var(--muted);margin-bottom:2px}\n.pl-again{background:none;border:none;color:var(--text2);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;margin-top:10px}\n.pl-priv{font-size:12px;color:var(--muted);margin-top:8px}\n.pl-opt{display:block;width:100%;text-align:right;font:inherit;font-size:16px;padding:12px 14px;margin:0 0 8px;border-radius:12px;border:1px solid var(--line);background:rgba(42,41,38,.7);color:var(--text);cursor:pointer}\n.pl-opt.right{border-color:var(--ok);background:rgba(159,197,143,.12)}\n.pl-opt.dim{opacity:.45}\n.pl-opt:disabled{cursor:default}\n.pl-r{font-size:16px;margin:0 0 8px;line-height:1.7}\n.pl-box{margin-top:16px}\n";document.head.appendChild(st);
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 var idea = function(){ return window.__isIdea && window.__isIdea(); };
+var keep = function(k, t, x){ if (window.__saveBuilt) window.__saveBuilt(k, { t:t, x:x }); };
 /* 1. marketing: build your "what we do" sentence */
 function pitch(box){
   box.innerHTML = '<p class="pl-ask">' + (idea() ? 'בואו ננסח את זה כבר עכשיו. השלימו שלוש שורות קצרות, ותקבלו משפט מוכן לפעם הבאה שישאלו אתכם על מה אתם עובדים:' : 'בואו ננסח את זה כבר עכשיו. השלימו שלוש שורות קצרות, ותקבלו משפט מוכן לפעם הבאה שישאלו אתכם מה אתם עושים:') + '</p>' +
@@ -14,6 +15,7 @@ function pitch(box){
   box.querySelector('#go').onclick = function(){
     var a = box.querySelector('#p1').value.trim() || 'לבעלי חנויות', b = box.querySelector('#p2').value.trim() || 'שאין להם זמן לסדר את החשבונות', c = box.querySelector('#p3').value.trim() || 'שהם יודעים כל חודש כמה נשאר להם';
     var s = 'אנחנו עוזרים ' + a + ' ' + b + '. אחרי שעובדים איתנו, ' + c.replace(/^ש/, '') + '.';
+    keep('marketing/2', 'המשפט שלכם כששואלים מה אתם עושים', '"' + s + '"');
     box.querySelector('#out').innerHTML = '<div class="pl-out fade"><h4>המשפט שלכם:</h4><p>"' + esc(s) + '"</p></div><p class="pl-r" style="margin-top:10px">עכשיו תגידו אותו בקול. אם הוא יוצא לכם בנשימה אחת, ומי שמולכם יכול לחזור עליו, הוא מוכן.</p>';
   };
 }
@@ -32,6 +34,7 @@ function roleplay(box){
     '<div id="ro"><p class="pl-ask" style="margin-top:6px">מה אתם עונים?</p>' + R.map(function(x, k){ return '<button class="pl-opt" data-k="' + k + '">' + x.me + '</button>'; }).join('') + '</div>';
   box.querySelectorAll('#ro .pl-opt').forEach(function(b){ b.onclick = function(){
     var x = R[+b.dataset.k], chat = box.querySelector('#chat'); box.querySelector('#ro').remove();
+    keep('sales/3', 'כשלקוח אומר "אני צריך לחשוב על זה"', 'לשאול אותו: "רק כדי שאוכל לעזור, מה עוד לא סגור אצלך?"');
     chat.insertAdjacentHTML('beforeend', '<div class="pl-b me fade"><div class="pl-who">אתם</div>' + x.me + '</div>');
     setTimeout(function(){
       chat.insertAdjacentHTML('beforeend', '<div class="pl-b them fade"><div class="pl-who">הלקוח</div>' + x.them + '</div>');
@@ -80,6 +83,7 @@ function calc(box){
       var a = +box.querySelector('#c1').value, b = +box.querySelector('#c2').value, c = +box.querySelector('#c3').value;
       if (!a || !c) { box.querySelector('#out').innerHTML = ''; return; }
       var m = Math.max(0, (a - b) / c);
+      keep('money/1', 'לכמה זמן יספיק הכסף של ההתחלה', m < 1 ? 'פחות מחודש' : 'בערך ' + m.toFixed(1).replace('.0','') + ' חודשים');
       box.querySelector('#out').innerHTML = '<div class="pl-out"><h4>אחרי ההוצאות של ההתחלה, הכסף יספיק לכם בערך ל:</h4><p class="big">' + (m < 1 ? 'פחות מחודש' : m.toFixed(1).replace('.0','') + ' חודשים') + '</p><p style="margin-top:6px;font-size:15px">זה הזמן שיש לעסק להתחיל להכניס. כדאי לכתוב את התאריך הזה ביומן, ולקבוע מה צריך לקרות עד אליו.</p></div>';
     };
   } else {
@@ -92,6 +96,7 @@ function calc(box){
       var a = +box.querySelector('#c1').value, b = +box.querySelector('#c2').value, c = +box.querySelector('#c3').value;
       if (!a) { box.querySelector('#out').innerHTML = ''; return; }
       var p = a - b - c;
+      keep('money/1', 'מה נשאר לעסק בחודש שעבר, אחרי ההוצאות והמשכורת שלכם', nis(p));
       box.querySelector('#out').innerHTML = '<div class="pl-out"><h4>אחרי ההוצאות והמשכורת שלכם, נשאר לעסק:</h4><p class="big">' + nis(p) + '</p><p style="margin-top:6px;font-size:15px">' +
         (p > 0 ? 'זה הרווח האמיתי של העסק בחודש שעבר. כדאי לעשות את החשבון הזה פעם בחודש, כדי שתדעו אם המספר גדל.' : 'המספר הזה אומר שהעסק לא כיסה החודש את המשכורת שלכם. לא חייב להיות שזה המצב בכל חודש, אבל כדאי לבדוק את זה גם בחודש הבא.') + '</p></div>';
     };
@@ -112,6 +117,7 @@ function procedure(box){
   box.querySelectorAll('.pl-chip').forEach(function(c){ c.onclick = function(){ box.querySelectorAll('.pl-chip').forEach(function(z){ z.classList.remove('on'); }); c.classList.add('on'); task = c.textContent; }; });
   box.querySelector('#go').onclick = function(){
     var a = box.querySelector('#s1').value.trim() || 'עונים תוך שעה, ושולחים מחירון', b = box.querySelector('#s2').value.trim() || 'הלקוח קיבל תשובה באותו יום', c = box.querySelector('#s3').value.trim() || 'רק אם הלקוח מבקש הנחה';
+    keep('team/1', 'נוהל: ' + (task || tasks[0]), 'מה עושים: ' + a + '. מתי זה נעשה טוב: ' + b + '. מתי פונים אליכם: ' + c + '.');
     box.querySelector('#out').innerHTML = '<div class="pl-out fade"><h4>נוהל: ' + esc(task || tasks[0]) + '</h4><p><b>מה עושים:</b> ' + esc(a) + '<br><b>מתי זה נעשה טוב:</b> ' + esc(b) + '<br><b>מתי פונים אלינו:</b> ' + esc(c) + '</p></div><p class="pl-r" style="margin-top:10px">זה כל הנוהל. שלוש שורות שמישהו אחר יכול לקרוא ולעשות, בלי לשאול אתכם. בפעם הבאה שתסבירו משהו פעמיים, תכתבו לו גם דף כזה.</p>';
   };
 }
@@ -131,6 +137,7 @@ function goal(box){
   box.querySelectorAll('.pl-chips').forEach(function(ch){ ch.querySelectorAll('.pl-chip').forEach(function(c){ c.onclick = function(){ ch.querySelectorAll('.pl-chip').forEach(function(z){ z.classList.remove('on'); }); c.classList.add('on'); pick[+ch.dataset.g] = c.textContent; }; }); });
   box.querySelector('#go').onclick = function(){
     var k = pick[0] || kinds[0], n = box.querySelector('#g1').value || '10', m = pick[1] || months[1], a = box.querySelector('#g2').value.trim() || ex;
+    keep('owner/3', 'היעד שלכם', m.replace('עוד ', 'בעוד ') + ': ' + n + ' ' + k + '. הצעד של השבוע: ' + a + '.');
     box.querySelector('#out').innerHTML = '<div class="pl-out fade"><h4>היעד שלכם:</h4><p>' + esc(m.replace('עוד ', 'בעוד ')) + ': ' + esc(n) + ' ' + esc(k) + '.<br><b>הצעד של השבוע:</b> ' + esc(a) + '.</p></div><p class="pl-r" style="margin-top:10px">עכשיו יש לפי מה למדוד. כדאי לרשום את היעד במקום שתראו כל שבוע, ולבדוק פעם בחודש אם אתם מתקרבים אליו.</p>';
   };
 }

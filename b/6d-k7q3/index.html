@@ -307,6 +307,26 @@ h1,h2,h3{margin:0;line-height:1.15}
 .rbox h3{display:flex;align-items:center;gap:8px}.rbox h3::before{content:"";width:18px;height:2px;background:var(--gold);border-radius:2px;flex:none}
 .waicon{width:22px;height:22px}
 .sign{margin:14px 0 0;color:var(--text2);font-size:15px}.sign b{color:var(--text)}
+.pers{margin-top:16px}
+.rbox p.intro{color:var(--text2);font-size:15px;margin:0 0 10px}
+.seen{display:grid;gap:10px}
+.seen .it{padding:12px 14px;border-radius:14px;background:rgba(18,18,17,.5);border-right:3px solid var(--bad)}
+.rbox .seen p.sq{font-size:13px;color:var(--muted);margin:0 0 4px;line-height:1.5}
+.rbox .seen p.sa{font-weight:700;margin:0 0 4px}
+.rbox .seen p.sm{font-size:16px;line-height:1.7}
+.plan{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.plan li{padding:12px 14px;border-radius:14px;background:rgba(18,18,17,.5);border-right:3px solid var(--g2);font-size:16px;line-height:1.7}
+.plan li b{display:block;color:var(--g1);font-size:14px;margin-bottom:2px}
+.sharebtn{margin-top:14px}
+.rbox p.sharenote{font-size:13px;color:var(--muted);margin-top:6px}
+details.md{border-bottom:1px dashed var(--line)}
+details.md:last-child{border-bottom:0}
+details.md summary{list-style:none;cursor:pointer;border-bottom:0}
+details.md summary::-webkit-details-marker{display:none}
+details.md summary .mname::after{content:" ▾";color:var(--muted);font-size:12px}
+details.md[open] summary .mname::after{content:" ▴"}
+.rbox p.mfound{font-size:15px;color:var(--text2);margin:0 0 10px;line-height:1.7}
+.rbox p.mfound b{color:var(--g1)}
 .ctabox{text-align:center;border-radius:22px;padding:28px 20px;margin-top:22px;background:linear-gradient(160deg,rgba(201,151,74,.2),rgba(29,28,26,.9));border:1px solid var(--g4)}
 .ctabox h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:8px}
 .ctabox p{color:var(--text2);max-width:540px;margin:0 auto 18px}
@@ -348,8 +368,8 @@ h1,h2,h3{margin:0;line-height:1.15}
   <div style="margin-top:6px"><a href="/privacy.html">מדיניות פרטיות</a><a href="/accessibility.html">הצהרת נגישות</a></div>
 </footer>
 
-<script src="assets/game-content.js?v=20261221m"></script>
-<script src="assets/plays.js?v=20261221m"></script>
+<script src="assets/game-content.js?v=20261221o"></script>
+<script src="assets/plays.js?v=20261221o"></script>
 <script>
 (function(){
 "use strict";
@@ -381,7 +401,8 @@ function first(name){ return esc(String(name||"").trim().split(/\s+/)[0] || "");
 function solo(){ return S.profile.team === "alone" || S.profile.team === "help"; }
 function idea(){ return S.profile.stage === "idea"; }
 window.__isIdea = idea;
-if (/[?&]dbg=1/.test(location.search)) window.__dbg = { get S(){ return S; }, room: function(d,i,a){ return room(d,i,a); }, variant: function(x){ return variant(x); }, board: function(){ return board(); } };
+window.__saveBuilt = function(k, o){ S.built = S.built || {}; S.built[k] = o; save(); };
+if (/[?&]dbg=1/.test(location.search)) window.__dbg = { get S(){ return S; }, room: function(d,i,a){ return room(d,i,a); }, variant: function(x){ return variant(x); }, board: function(){ return board(); }, result: function(){ showResult(compute()); } };
 function outside(){ return S.profile.field === "out"; }
 function letters(i){ return "אבגדהו"[i]; }
 function domName(d){ return (d.id === "team" && solo()) ? G.soloTeamName : d.name; }
@@ -583,7 +604,8 @@ function room(d, idx, acc){
   $("#back").addEventListener("click", function(){ if (confirm("לצאת מהדלת? ההתקדמות בדלת הזו לא תישמר.")) board(); });
   var stage = $("#stage");
   var done = function(score, tags, r){
-    acc.push({ s:score, m:tags || [] });
+    var a = null; if (v.opts) { var ch = v.opts.filter(function(o){ return o.r === r; })[0]; if (ch) a = ch.t; }
+    acc.push({ s:score, m:tags || [], q:v.q, a:a, g:v.game || "", r:r || "" });
     if (score === 3) confetti(36);
     feedback(stage, v, r, function(){ room(d, idx+1, acc); }, idx === sits.length-1);
   };
@@ -598,6 +620,17 @@ function head(v){
 
 /* הנגשת קריאה: משפט ראשון מודגש, הצעד המעשי בתיבה, רשימת ברזים מרווחת. הטקסט עצמו לא משתנה */
 var STEP_RE = /^(ולכן |לכן |ואז |אז |וכך |ובינתיים |עכשיו |כדי שזה יקרה יותר, |כדי שזה לא יקרה, |לפני שמורידים מחיר, |לכן לפני שמשקיעים בעוד שיווק, |לכן לפני שמתחילים, |לכן כשעולה רעיון חדש, |לכן בפעם הבאה שהשאלה מגיעה, |אם הוא מחכה, |הצעד הבא|השלב הבא)?(כדאי|רשמו|שמרו|הצעד הבא|השלב הבא|ובכל מקרה כדאי|מה שעוד אפשר לשפר|עדיף|מספיק|התחילו|כתבו|בחרו|קבעו|השקיעו|ודאו|בדקו|הכינו|שלחו|נסו|תנו|שאלו|רשמו|העבירו|הציעו|חזרו|ואם לא|אם זה מספיק|אם תרצו|אם כמות)/;
+/* מפרק תגובה לשלושה חלקים: משפט פתיחה, הסבר וצעד, כדי להשתמש בהם גם בתמונה בסוף */
+function splitR(r){
+  var main = String(r || "").split("\n\n")[0];
+  var ss = main.split(/(?<=[.?!])\s+(?=[^\s"״'])/);
+  if (ss.length > 1 && /^(מצוין|יפה)[.!]$/.test(ss[0])) ss.shift();
+  var lead = (ss.shift() || "").replace(/^(מצוין|יפה)[,.]\s*/, ""), rest = ss, k = -1;
+  for (var i = 0; i < rest.length; i++) if (STEP_RE.test(rest[i])) { k = i; break; }
+  if (k < 0 && rest.length && /(^|, ו?לכן )כדאי| כדאי ל/.test(rest[rest.length-1])) k = rest.length - 1;
+  return { lead: lead, body: (k < 0 ? rest : rest.slice(0, k)).join(" "), step: k < 0 ? "" : rest.slice(k).join(" ") };
+}
+function cleanStep(t){ t = t.replace(/^(ולכן |לכן |ואז |אז |וכך |ובינתיים |עכשיו )/, ""); return t.charAt(0) === "," ? t.slice(1).trim() : t; }
 function fmtR(r){
   var parts = String(r).split("\n\n"), main = parts[0], recs = parts.slice(1).join("\n\n");
   var ss = main.split(/(?<=[.?!])\s+(?=[^\s"״'])/);
@@ -827,7 +860,7 @@ function finishDoor(d, acc){
   var sum = 0, cnt = 0, tags = [];
   acc.forEach(function(a){ if (a.s !== null) { sum += a.s; cnt++; } tags = tags.concat(a.m); });
   tags = tags.filter(function(t, i){ return tags.indexOf(t) === i; }); /* כל תג נספר פעם אחת לכל דלת */
-  S.results[d.id] = { avg: cnt ? sum / cnt : 1.5, tags: tags };
+  S.results[d.id] = { avg: cnt ? sum / cnt : 1.5, tags: tags, ans: acc.map(function(a){ return { s:a.s, q:a.q, a:a.a, g:a.g, r:a.r }; }) };
   save();
   var n = doneCount();
   var ov = document.createElement("div"); ov.className = "overlay"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-label","מפתח חדש");
@@ -889,10 +922,32 @@ function showResult(R){
   var rows = G.doors.map(function(d){
     var x = R.doms.filter(function(y){ return y.id === d.id; })[0];
     if (!x) return '<div class="mrow closedrow"><span class="mname">' + esc(dname(d)) + '</span><span class="lv closed">' + esc(G.closedWord) + '</span></div>';
-    return '<div class="mrow' + (x.id === R.stuck.id ? " stuck" : "") + '"><span class="mname">' + esc(dname(x)) + '</span>' + (x.id === bestId ? '<span class="lv best">הכי חזק אצלכם</span>' : '<span class="lv l' + shown(x) + '">' + esc(G.levels[shown(x)].word) + '</span>') + '</div>'; }).join("");
+    var ws = weakOf(d.id)[0], wstep = ws ? cleanStep(splitR(ws.r).step) : "";
+    return '<details class="md"><summary class="mrow' + (x.id === R.stuck.id ? " stuck" : "") + '"><span class="mname">' + esc(dname(x)) + '</span>' + (x.id === bestId ? '<span class="lv best">הכי חזק אצלכם</span>' : '<span class="lv l' + shown(x) + '">' + esc(G.levels[shown(x)].word) + '</span>') + '</summary>' +
+      '<p class="mfound">' + esc(foundOf(d)) + ' ' + (wstep ? '<b>הצעד בתחום הזה:</b> ' + esc(wstep) : 'בתחום הזה לא עלה משהו דחוף, וזה בסיס טוב.') + '</p></details>'; }).join("");
   var lead = LEAD || {};
   var C = G.cta, out = outside();
   var wa = "https://wa.me/" + C.wa + "?text=" + encodeURIComponent(out ? "שלום אברהם, שיחקתי בשש הדלתות ואשמח להתייעץ." : (allStrong ? C.waTextStrong : C.waText.replace("{d}", stuckName)));
+  /* ---- מה ראינו, תוכנית ומה בניתם: נבנים מהתשובות של השחקן ---- */
+  function ansOf(id){ var x = S.results[id]; return (x && x.ans) || []; }
+  function weakOf(id){ return ansOf(id).filter(function(a){ return a.s !== null && a.s <= 1 && a.r; }).sort(function(a,b){ return a.s - b.s; }); }
+  var seen = allStrong ? [] : weakOf(R.stuck.id).slice(0, 3);
+  var seenHtml = seen.map(function(a){
+    var sp = splitR(a.r), said = a.a ? 'אמרתם: "' + a.a + '"' : (a.g ? 'במשחקון "' + a.g + '"' : '');
+    return '<div class="it"><p class="sq">' + esc(a.q) + '</p>' + (said ? '<p class="sa">' + esc(said) + '</p>' : '') + '<p class="sm">' + esc(sp.lead + (sp.body ? " " + sp.body : "")) + '</p></div>'; }).join("");
+  var pool = weakOf(R.stuck.id);
+  G.doors.forEach(function(d){ if (d.id !== R.stuck.id) pool = pool.concat(weakOf(d.id)); });
+  G.doors.forEach(function(d){ pool = pool.concat(ansOf(d.id).filter(function(a){ return a.s === 2 && a.r; })); });
+  var plan = [];
+  pool.forEach(function(a){ var t = cleanStep(splitR(a.r).step); if (t && plan.indexOf(t) < 0 && plan.length < 3) plan.push(t); });
+  if (plan.length < 3 && step && plan.indexOf(step) < 0) plan.push(step);
+  var planHtml = plan.map(function(t, i){ return '<li><b>שבוע ' + (i + 1) + '</b>' + esc(t) + '</li>'; }).join("");
+  var built = S.built || {}, bk = ["marketing/2","sales/3","money/1","team/1","owner/3"].filter(function(k){ return built[k]; });
+  var builtHtml = bk.map(function(k){ return '<li><b>' + esc(built[k].t) + '</b>' + esc(built[k].x) + '</li>'; }).join("");
+  var share = "התמונה שלי מהמשחק שש דלתות של תכל'ס\n\n" + (allStrong ? "" : "מה הכי תוקע: " + stuckName + "\n\n") +
+    (plan.length ? "התוכנית לשלושה שבועות:\n" + plan.map(function(t, i){ return (i + 1) + ". " + t; }).join("\n") + "\n\n" : "") +
+    (bk.length ? "מה בניתי במשחק:\n" + bk.map(function(k){ return "• " + built[k].t + ": " + built[k].x; }).join("\n") + "\n\n" : "") + "https://gutfarb.co.il";
+  var waShare = "https://wa.me/?text=" + encodeURIComponent(share);
   drawRing();
   h('<section class="result fade">' +
     '<div class="reveal"><div class="eyebrow">' + (lead.name ? first(lead.name) + ', זו התמונה שלכם' : 'זו התמונה שלכם') + '</div>' +
@@ -900,23 +955,26 @@ function showResult(R){
                  : '<p style="margin-bottom:4px">' + esc(idea() ? G.stuckLabelIdea : G.stuckLabel) + '</p><h1 class="what goldtxt">' + esc(stuckName) + '</h1><p>' + esc(why) + '</p>' + (G.stageLine && G.stageLine[S.profile.stage] ? '<p class="stageline">' + esc(G.stageLine[S.profile.stage][R.stuck.id]) + '</p>' : '')) +
       (partial ? '<p class="partial">' + esc(G.partial.replace("{n}", n)) + '</p>' : '') +
     '</div>' +
+    (seenHtml ? '<div class="rbox wide pers"><h3>מה ראינו אצלכם</h3><p class="intro">אלה התשובות שלכם שהכי השפיעו על התוצאה בתחום "' + esc(stuckName) + '", ומה כל אחת מהן אומרת:</p><div class="seen">' + seenHtml + '</div></div>' : '') +
+    (planHtml ? '<div class="rbox wide pers"><h3>התוכנית שלכם לשלושה שבועות</h3><p class="intro">צעד אחד בכל שבוע. כל צעד נולד מתשובה שנתתם במשחק, והראשון הוא מהתחום שהכי תוקע.</p><ol class="plan">' + planHtml + '</ol>' +
+      '<a class="btn ghost sharebtn" href="' + waShare + '" target="_blank" rel="noopener">לשלוח את התוכנית לעצמכם בוואטסאפ</a><p class="sharenote">הוואטסאפ נפתח אצלכם עם התוכנית כתובה, ואתם בוחרים למי לשלוח. שום דבר לא עובר דרכנו.</p></div>' : '') +
+    (builtHtml ? '<div class="rbox wide pers"><h3>מה בניתם במשחק</h3><p class="intro">כל מה שעשיתם בדרך, מוכן לשימוש:</p><ul class="plan built">' + builtHtml + '</ul></div>' : '') +
     '<div class="rgrid">' +
       '<div class="rbox' + (R.mind === "none" ? ' wide' : '') + '"><h3>מה חזק אצלכם</h3><p>' + (R.strong.lv > 0 ? esc(G.strongWeak.replace("{d}", dname(R.strong))) : '<b>' + esc(dname(R.strong)) + '.</b> ' + esc(G.strong[R.strong.id]) + ' זה הבסיס שאפשר לבנות עליו.') + '</p></div>' +
       (R.mind === "none" ? '' : '<div class="rbox"><h3>מה ראינו בדרך שבה אתם חושבים: ' + esc(mind.name) + '</h3><p>' + esc(mind.line) + '</p></div>') +
-      '<div class="rbox wide"><h3>הצעד הראשון, כבר השבוע</h3><p>' + esc(step) + '</p></div>' +
     '</div>' +
-    '<div class="ctabox"><h2>' + esc(out ? C.outTitle : C.title) + '</h2><p>' + esc(out ? C.outText : C.text) + '</p>' +
+    '<div class="ctabox"><h2>' + esc(out ? C.outTitle : C.title) + '</h2><p>' + esc(out ? C.outText : (plan.length && C.textPlan ? C.textPlan : C.text)) + '</p>' +
       '<a class="btn" href="' + wa + '" target="_blank" rel="noopener"><svg class="waicon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.3 2.2 2.2 0 00.2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>' + esc(out ? C.outButton : C.button) + '</a>' +
       '<p class="wafall">אם הקישור לא נפתח אצלכם: וואטסאפ למספר <b dir="ltr">053-2481888</b></p>' +
       '<p class="sign"><b>אברהם גוטפרב</b> | יועץ ומאמן עסקי וארגוני</p>' +
       '</div>' +
-    '<div class="rbox wide" style="margin-top:22px"><h3>ששת התחומים שלכם</h3><div class="map">' + rows + '</div></div>' +
+    '<div class="rbox wide" style="margin-top:22px"><h3>ששת התחומים שלכם</h3><p class="intro">לחצו על תחום שפתחתם, כדי לראות מה גילינו בו ומה הצעד שלו.</p><div class="map">' + rows + '</div></div>' +
     (partial ? '<div class="morebox"><h3>' + esc(G.moreTitle) + '</h3><p>' + esc(G.moreText.replace("עוד {n} דלתות", 6 - n === 1 ? "עוד דלת אחת" : "עוד " + (6 - n) + " דלתות")) + '</p><button class="btn ghost" id="more">' + esc(G.moreButton) + '</button></div>' : '') +
     '<button class="again" id="again">לשחק שוב מההתחלה</button></section>');
   var mb = $("#more"); if (mb) mb.addEventListener("click", function(){ board(); });
   $("#again").addEventListener("click", function(){
     if (!confirm("להתחיל מחדש? התוצאה הנוכחית תימחק מהמכשיר.")) return;
-    S.results = {}; S.profile = {}; S.sentN = 0; try { sessionStorage.removeItem(LEADKEY); } catch(e){} LEAD = null; S.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); save(); profile(0);
+    S.results = {}; S.profile = {}; S.built = {}; S.sentN = 0; try { sessionStorage.removeItem(LEADKEY); } catch(e){} LEAD = null; S.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); save(); profile(0);
   });
   /* שליחה: פעם אחת בתמונה הראשונה, ופעם נוספת כשהתמונה מלאה */
   if (LEAD && (S.sentN === 0 || (n === 6 && S.sentN < 6))) {
