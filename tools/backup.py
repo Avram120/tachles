@@ -10,8 +10,10 @@ from cryptography.fernet import Fernet
 import tk
 
 TABLES = ["businesses", "members", "diagnoses", "admins", "professionals", "rules",
-          "published_plans", "task_progress", "client_tasks", "msg_templates", "client_messages"]
+          "published_plans", "task_progress", "client_tasks", "msg_templates", "client_messages",
+          "client_items", "meeting_tasks"]
 BUCKET = "plans"  # one folder per business: <business_id>/plan.pdf
+BUCKETS = [BUCKET, "docs"]  # docs: <business_id>/<item_id>.pdf (files of client_items)
 FOLDER = pathlib.Path(r"J:\האחסון שלי\ייעוץ עסקי\מערכת תכל'ס\גיבויים")
 KEY_NAME = "tachles-backup-key"
 
@@ -72,7 +74,7 @@ def dump(env: str) -> dict:
         r.raise_for_status()
         out[t] = r.json()
     return {"env": env, "at": datetime.now(timezone.utc).isoformat(), "tables": out,
-            "missing_tables": missing, "files": {BUCKET: dump_bucket(s)}}
+            "missing_tables": missing, "files": {b: dump_bucket(s, b) for b in BUCKETS}}
 
 
 def prune(folder: pathlib.Path, keep: int = 30) -> None:
@@ -97,7 +99,7 @@ if __name__ == "__main__":
         f = run()
         d = decrypt(f.read_bytes(), get_key())
         print("saved", f.name, "| tables:", len(d["tables"]), "| missing:", d["missing_tables"] or "none",
-              "| plan files:", len(d["files"][BUCKET]), "|", sum(1 for _ in FOLDER.glob("tachles-*.bin")), "backups in folder")
+              "| plan files:", len(d["files"][BUCKET]), "| documents:", len(d["files"].get("docs", {})), "|", sum(1 for _ in FOLDER.glob("tachles-*.bin")), "backups in folder")
     elif sys.argv[1:2] == ["show"] and len(sys.argv) == 3:
         print(json.dumps(decrypt(pathlib.Path(sys.argv[2]).read_bytes(), get_key()), ensure_ascii=False, indent=1))
     else:

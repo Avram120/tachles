@@ -1,5 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
-import { SUPABASE_URL, SUPABASE_KEY } from "./config.js?v=16";
+import { SUPABASE_URL, SUPABASE_KEY } from "./config.js?v=18";
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -200,4 +200,102 @@ export async function pulseMessages() {
 export async function setMessageHandled(id, handled) {
   const { error, status } = await sb.rpc("set_message_handled", { p_id: id, p_handled: !!handled });
   if (error) throw mapError(error, status);
+}
+
+// ---- Meeting summaries and documents for the client (admin only; RLS checks is_admin) ----
+// A row is a draft until published; files live at docs/<business_id>/<item_id>.pdf (private bucket).
+const ITEM_COLS = "id,business_id,kind,title,body,file_path,url,item_date,published,published_at,updated_at";
+export async function getBusinessName(id) {
+  const { data, error, status } = await sb.from("businesses").select("name,business").eq("id", id).single();
+  if (error) throw mapError(error, status);
+  return data;
+}
+export async function listItems(id) {
+  const { data, error, status } = await sb.from("client_items").select(ITEM_COLS).eq("business_id", id)
+    .order("item_date", { ascending: false }).order("created_at", { ascending: false });
+  if (error) throw mapError(error, status);
+  return data || [];
+}
+export async function addItem(id, fields) {
+  const { data, error, status } = await sb.from("client_items").insert({ business_id: id, ...fields }).select(ITEM_COLS).single();
+  if (error) throw mapError(error, status);
+  return data;
+}
+export async function updateItem(itemId, fields) {
+  const { data, error, status } = await sb.from("client_items").update(fields).eq("id", itemId).select(ITEM_COLS).single();
+  if (error) throw mapError(error, status);
+  return data;
+}
+export const docPath = (item) => item.business_id + "/" + item.id + ".pdf";
+export async function uploadDoc(item, file) {
+  const { error } = await sb.storage.from("docs").upload(docPath(item), file, { upsert: true, contentType: "application/pdf" });
+  if (error) throw storageError(error);
+  return updateItem(item.id, { file_path: docPath(item) });
+}
+export async function docUrl(path) {
+  const { data, error } = await sb.storage.from("docs").createSignedUrl(path, 600);
+  if (error || !data || !data.signedUrl) throw storageError(error || { status: 0 });
+  return data.signedUrl;
+}
+// The file goes first: a row without its file is harmless, a file without its row would be an orphan.
+export async function deleteItem(item) {
+  // A document's file is removed by its fixed path even when file_path was never saved (an upload that
+  // succeeded but whose row update failed), so no file is left behind without a row.
+  if (item.kind === "doc" || item.file_path) {
+    const { error } = await sb.storage.from("docs").remove([item.file_path || docPath(item)]);
+    if (error) throw storageError(error);
+  }
+  const { error, status } = await sb.from("client_items").delete().eq("id", item.id);
+  if (error) throw mapError(error, status);
+}
+
+// Tasks that came up in a meeting: they belong to a summary and reach the client's board when it is published.
+export async function listMeetingTasks(id) {
+  const { data, error, status } = await sb.from("meeting_tasks").select("id,item_id,what,due,position").eq("business_id", id).order("position");
+  if (error) throw mapError(error, status);
+  return data || [];
+}
+// Saves the list of one summary: rows with an id are updated (so what the client marked stays), new rows are
+// added, and rows that are no longer in the list are removed. Returns the saved list, in order.
+export async function saveMeetingTasks(item, list, before) {
+  const keep = new Set(list.filter((t) => t.id).map((t) => t.id));
+  const gone = (before || []).filter((t) => !keep.has(t.id)).map((t) => t.id);
+  if (gone.length) {
+    const { error, status } = await sb.from("meeting_tasks").delete().in("id", gone);
+    if (error) throw mapError(error, status);
+  }
+  const out = [];
+  for (const [i, t] of list.entries()) {
+    const f = { what: t.what, due: t.due || null, position: i };
+    const q = t.id ? sb.from("meeting_tasks").update(f).eq("id", t.id)
+                   : sb.from("meeting_tasks").insert({ business_id: item.business_id, item_id: item.id, ...f });
+    const { data, error, status } = await q.select("id,item_id,what,due,position").single();
+    if (error) throw mapError(error, status);
+    out.push(data);
+  }
+  return out;
+}
+
+// Drafts that wait for Avraham: summaries and documents he has not published yet, newest first.
+export async function listDrafts() {
+  const { data, error, status } = await sb.from("client_items")
+    .select("id,kind,title,item_date,business_id,businesses(name,business)").eq("published", false)
+    .order("item_date", { ascending: false }).order("created_at", { ascending: false });
+  if (error) throw mapError(error, status);
+  return data || [];
+}
+
+// The client's business logo, shown in the header of their area: plans/<business_id>/logo (private bucket;
+// the member policy of that bucket already lets the business's own members read it).
+export async function uploadLogo(id, file) {
+  const { error } = await sb.storage.from("plans").upload(id + "/logo", file, { upsert: true, contentType: file.type });
+  if (error) throw storageError(error);
+}
+export async function logoUrl(id) {
+  const { data, error } = await sb.storage.from("plans").createSignedUrl(id + "/logo", 600);
+  return error || !data ? null : data.signedUrl;
+}
+export async function removeLogo(id) {
+  const { error } = await sb.storage.from("plans").remove([id + "/logo"]);
+  if (error) throw storageError(error);
 }

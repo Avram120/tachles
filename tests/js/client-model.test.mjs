@@ -310,3 +310,166 @@ test("rpcMessage: note too long; no-access copy has no call to action", () => {
 test("authMessage: email not entered by Avraham", () => {
   assert.match(CM.authMessage({ message: "not_a_client", status: 403 }), /לא רשום אצלנו/);
 });
+
+test("summaryBlocks: headings, list points and paragraphs; empty lines are dropped", () => {
+  const text = "# מה סיכמנו\n- מתמקדים בארגון העסק\n• מגדירים את תפקיד המזכירה\n\n  נפגשים שוב בעוד שבוע  \n## משימות\n-בלי רווח";
+  assert.deepEqual(CM.summaryBlocks(text), [
+    { t: "h", text: "מה סיכמנו" },
+    { t: "li", text: "מתמקדים בארגון העסק" },
+    { t: "li", text: "מגדירים את תפקיד המזכירה" },
+    { t: "p", text: "נפגשים שוב בעוד שבוע" },
+    { t: "h", text: "משימות" },
+    { t: "li", text: "בלי רווח" },
+  ]);
+  assert.deepEqual(CM.summaryBlocks(""), []);
+  assert.deepEqual(CM.summaryBlocks(null), []);
+});
+
+test("summaryBlocks keeps markup as plain text", () => {
+  assert.deepEqual(CM.summaryBlocks("<b>x</b>"), [{ t: "p", text: "<b>x</b>" }]);
+});
+
+test("sortItems: newest date first, same day keeps the given order, input untouched", () => {
+  const items = [{ id: 1, item_date: "2026-12-15" }, { id: 2, item_date: "2026-12-22" }, { id: 3, item_date: "2026-12-22" }];
+  assert.deepEqual(CM.sortItems(items).map((x) => x.id), [2, 3, 1]);
+  assert.equal(items[0].id, 1);
+  assert.deepEqual(CM.sortItems(null), []);
+});
+
+test("sharedDoc: only Google Docs / Sheets / Slides addresses give an address to frame", () => {
+  const id = "1rpVoCc44JWcaplRNW98SwaLPzRJZD9r56xH5IBeX72s";
+  const g = CM.sharedDoc("https://docs.google.com/document/d/" + id + "/edit?usp=sharing#heading=h.1");
+  assert.equal(g.open, "https://docs.google.com/document/d/" + id + "/edit");
+  assert.equal(g.embed, "https://docs.google.com/document/d/" + id + "/edit?rm=minimal&embedded=true");
+  assert.ok(CM.sharedDoc("  https://docs.google.com/spreadsheets/d/" + id + "  "));
+  assert.ok(CM.sharedDoc("https://docs.google.com/presentation/d/" + id + "/"));
+  for (const bad of ["", null, "http://docs.google.com/document/d/" + id, "https://evil.example/document/d/" + id,
+    "https://docs.google.com.evil.example/document/d/" + id, "https://docs.google.com/forms/d/" + id,
+    "https://docs.google.com/document/d/short", "javascript:alert(1)", "https://docs.google.com/document/d/" + id + "\"onload=x"]) {
+    assert.equal(CM.sharedDoc(bad), null, String(bad));
+  }
+});
+
+test("mergeMeetingTasks adds one group of meeting tasks, newest meeting first, and leaves the plan alone", () => {
+  const v = teamView();
+  const items = [{ id: "i1", item_date: "2026-12-15" }, { id: "i2", item_date: "2026-12-22" }];
+  const mt = [
+    { id: "m1", item_id: "i1", what: "רשימת חובות", due: null, position: 0 },
+    { id: "m3", item_id: "i2", what: "לדייק את הגדרת התפקיד", due: "2026-12-29", position: 1 },
+    { id: "m2", item_id: "i2", what: " לשריין 4 שעות ביומן ", due: null, position: 0 },
+    { id: "m4", item_id: "gone", what: "של סיכום שלא פורסם", due: null, position: 0 },
+    { id: "m5", item_id: "i2", what: "   ", due: null, position: 2 },
+  ];
+  const out = CM.mergeMeetingTasks(v, mt, items);
+  assert.equal(out.recs.length, v.recs.length + 1);
+  const rec = out.recs[out.recs.length - 1];
+  assert.equal(rec.id, CM.MEETINGS_REC);
+  assert.equal(rec.meeting, true);
+  assert.deepEqual(rec.tasks.map((t) => t.id), ["m2", "m3", "m1"]);
+  assert.deepEqual(rec.tasks[1], { id: "m3", what: "לדייק את הגדרת התפקיד", meet: true, due: "2026-12-29", from: "2026-12-22", pos: 1 });
+  assert.equal(v.recs.length, 3); // input untouched
+  assert.equal(CM.mergeMeetingTasks(v, [], items), v);
+  assert.equal(CM.mergeMeetingTasks(v, null, null), v);
+});
+
+test("meeting tasks: own group first, counted in progress, and never part of a stage", () => {
+  const v = CM.mergeMeetingTasks(teamView(), [{ id: "m1", item_id: "i1", what: "רשימת חובות", due: null, position: 0 }], [{ id: "i1", item_date: "2026-12-22" }]);
+  const groups = CM.groupRecs(v);
+  assert.equal(groups[0].key, CM.MEETINGS_REC);
+  assert.deepEqual(groups[0].recs.map((r) => r.id), [CM.MEETINGS_REC]);
+  assert.ok(groups.slice(1).every((g) => g.recs.every((r) => !r.meeting)));
+  const p = CM.mergeProgress(v, [{ task_id: "m1", status: "done", week_of: null, reason: null, note: "" }]);
+  assert.deepEqual(CM.recProgress(v.recs[v.recs.length - 1], p), { done: 1, total: 1 });
+  assert.equal(CM.stageDone(v, p, "a"), false);           // finishing a meeting task does not close a stage
+  assert.equal(CM.nextTask(v, p).taskId, "t1");           // the plan's own order still decides what is next
+});
+
+/* ---------- the fuller view (admin details shown to the client) ---------- */
+test("adminTag: Avraham's status shows only while the client has not marked the task", () => {
+  const t = { id: "t1", what: "x", adminStatus: "done" };
+  assert.equal(CM.adminTag(t, "todo"), "אצל אברהם: בוצע");
+  assert.equal(CM.adminTag(t, undefined), "אצל אברהם: בוצע");
+  assert.equal(CM.adminTag({ adminStatus: "doing" }, "todo"), "אצל אברהם: בעבודה");
+  assert.equal(CM.adminTag({ adminStatus: "postponed" }, "todo"), "אצל אברהם: נדחה");
+  assert.equal(CM.adminTag({ adminStatus: "todo" }, "todo"), "");
+  for (const mine of ["done", "doing", "postponed", "not_relevant"]) assert.equal(CM.adminTag(t, mine), ""); // his own marking wins
+  assert.equal(CM.adminTag({ id: "t1", what: "x" }, "todo"), ""); // a view stored before the change
+  assert.equal(CM.adminTag({ adminStatus: "weird" }, "todo"), "");
+  assert.equal(CM.adminTag({ adminStatus: "done", mine: true }, "todo"), "");
+  assert.equal(CM.adminTag(null, "todo"), "");
+});
+
+test("the admin's status never changes how progress is counted", () => {
+  const v = teamView();
+  v.recs[0].tasks.forEach((t) => { t.adminStatus = "done"; });
+  assert.deepEqual(CM.recProgress(v.recs[0], prog({})), { done: 0, total: 2 });
+  assert.equal(CM.stageDone(v, prog({}), "a"), false);
+  assert.equal(CM.nextTask(v, prog({})).taskId, "t1");
+  assert.equal(CM.mergeClientTasks(v, []).recs[0].tasks[0].adminStatus, "done"); // the details survive the merge
+});
+
+test("taskDetails: small lines under a task, only what has a value", () => {
+  assert.deepEqual(CM.taskDetails({ id: "t1", what: "x" }), []);
+  assert.deepEqual(CM.taskDetails(null), []);
+  assert.deepEqual(CM.taskDetails({ firstStep: "", due: "", pro: null, milestone: "" }), []);
+  assert.deepEqual(CM.taskDetails({ firstStep: "לרשום מחירים", due: "2027-01-15", milestone: "דוח ראשון",
+    pro: { name: "שרה לוי", field: "הנהלת חשבונות", phone: "050-0000000" } }), [
+    [["צעד ראשון", "לרשום מחירים", ""]],
+    [["עד מתי", "15.1.2027", ""], ["למי פונים", "שרה לוי – הנהלת חשבונות", "050-0000000"], ["אבן דרך", "דוח ראשון", ""]],
+  ]);
+  assert.deepEqual(CM.taskDetails({ pro: { name: "", field: "", phone: "050-0000000" } }), [[["למי פונים", "", "050-0000000"]]]);
+  assert.deepEqual(CM.taskDetails({ pro: { name: "", field: "", phone: "" } }), []);
+  // a meeting task already shows its own date line
+  assert.deepEqual(CM.taskDetails({ meet: true, due: "2027-01-15", from: "2027-01-01" }), []);
+});
+
+test("dateText: a calendar date or timestamp becomes d.m.yyyy, other text stays", () => {
+  assert.equal(CM.dateText("2027-01-05"), "5.1.2027");
+  assert.equal(CM.dateText("2026-11-18T10:00:00.000Z"), "18.11.2026");
+  assert.equal(CM.dateText("אחרי החגים"), "אחרי החגים");
+  assert.equal(CM.dateText(undefined), "");
+});
+
+test("measureFacts: the admin's measure box per kind; old views show what they have", () => {
+  assert.deepEqual(CM.measureFacts({ kind: "count", start: "4", target: "10", unit: "פניות בחודש", progress: null }),
+    [["איך מודדים", "נספר"], ["היום", "4"], ["יעד", "10"], ["מה סופרים", "פניות בחודש"]]);
+  assert.deepEqual(CM.measureFacts({ kind: "feel", unit: "כמה אתה על ההגה?", start: "6", target: "" }),
+    [["איך מודדים", "תחושה"], ["השאלה", "כמה אתה על ההגה?"], ["דירוג היום (1–10)", "6"]]);
+  assert.deepEqual(CM.measureFacts({ kind: "steps", start: "", target: "", unit: "", progress: { done: 1, total: 3, by: "milestones" } }),
+    [["איך מודדים", "שלבים"], ["התקדמות", "1 מתוך 3 אבני דרך"]]);
+  assert.deepEqual(CM.measureFacts({ kind: "steps", progress: { done: 0, total: 4, by: "tasks" } })[1], ["התקדמות", "0 מתוך 4 משימות"]);
+  assert.deepEqual(CM.measureFacts({ kind: "count", target: "דוח חודשי" }), [["איך מודדים", "נספר"], ["יעד", "דוח חודשי"]]); // stored before the change
+  assert.deepEqual(CM.measureFacts({ kind: "" }), []);
+  assert.deepEqual(CM.measureFacts(undefined), []);
+});
+
+test("moreSections: ideas by domain, then by journey step, then כללי; open dilemmas before decided ones", () => {
+  const v = teamView();
+  v.ideas = [
+    { id: "i1", title: "קרן חירום", why: "", returnWhen: "", domainId: null, step: "", rule: "" },
+    { id: "i2", title: "תסריט שיחה", why: "", returnWhen: "", domainId: null, step: "שיחת היכרות", rule: "" },
+    { id: "i3", title: "אתר חדש", why: "", returnWhen: "", domainId: "marketing", step: "איך פונים", rule: "קודם המלצות" },
+    { id: "i4", title: "הצעה כתובה", why: "", returnWhen: "", domainId: "gone", step: "שיחת היכרות", rule: "" },
+    { id: "i5", title: "ישן", why: "", returnWhen: "", domainId: null }, // stored before the change: no step key
+  ];
+  v.dilemmas = [
+    { id: "d1", q: "א", status: "decided", decision: "כן" }, { id: "d2", q: "ב", status: "open" },
+    { id: "d3", q: "ג", status: "decided" }, { id: "d4", q: "ד" },
+  ];
+  const s = CM.moreSections(v);
+  assert.deepEqual(s.ideas.map((g) => [g.title, g.items.map((i) => i.id)]),
+    [["שיווק ולקוחות", ["i3"]], ["שיחת היכרות", ["i2", "i4"]], ["כללי", ["i1", "i5"]]]);
+  assert.deepEqual(s.dilemmas.map((d) => d.id), ["d2", "d4", "d1", "d3"]);
+  assert.deepEqual(v.dilemmas.map((d) => d.id), ["d1", "d2", "d3", "d4"]); // the view itself is untouched
+});
+
+test("recapList: recaps with something to show; a view without recaps gives none", () => {
+  assert.deepEqual(CM.recapList(teamView()), []);
+  assert.deepEqual(CM.recapList(null), []);
+  const v = teamView();
+  v.recaps = [
+    { meeting: 1, agreed: "לבדוק מחירים", next: "", tasks: [{ text: "להביא דוח", who: "דני", date: "2026-12-01" }, { text: " " }, null] },
+    { meeting: 2, agreed: "", next: "", tasks: [] }, null, "x",
+  ];
+  assert.deepEqual(CM.recapList(v), [{ meeting: 1, agreed: "לבדוק מחירים", next: "", tasks: [{ text: "להביא דוח", who: "דני", date: "2026-12-01" }] }]);
+});

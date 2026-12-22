@@ -7,7 +7,7 @@
 <title>אנשי מקצוע – תכל'ס</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=16">
+<link rel="stylesheet" href="css/app.css?v=18">
 <style>
 .pros{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .pros th{text-align:start;font-size:14px;color:var(--muted);font-weight:500;padding:10px 8px;border-bottom:1px solid var(--line)}
@@ -30,7 +30,7 @@
 <p class="err hidden" id="err"></p>
 <div id="box"><p class="empty">טוען…</p></div></main>
 <script type="module">
-import { requireAdmin, listPros, savePro, deletePro } from "./js/db.js?v=16";
+import { requireAdmin, listPros, savePro, deletePro } from "./js/db.js?v=18";
 const FIELDS = [["name", "שם"], ["field", "תחום"], ["phone", "טלפון"], ["email", "מייל"], ["note", "הערה"]];
 const me = await requireAdmin();
 document.getElementById("who").textContent = me.email;

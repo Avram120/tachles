@@ -7,7 +7,7 @@
 <title>נוסחי הודעות – תכל'ס</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=16">
+<link rel="stylesheet" href="css/app.css?v=18">
 <style>
 .tpl{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;margin-bottom:12px}
 .tpl-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -30,9 +30,9 @@
 <p class="hint">ההודעות שיוצאות מהדופק השבועי בוואטסאפ. אפשר לשלב: {first} שם פרטי · {business} שם העסק · {day} היום בתוכנית · {task} המשימה. נוסח שלא אושר מסומן בדופק "טיוטה". שינוי בנוסח מאושר מחזיר אותו לטיוטה עד שתאשר שוב.</p>
 <p class="err hidden" id="err"></p>
 <div id="box"><p class="empty">טוען…</p></div></main>
-<script src="js/pulse-model.js?v=16"></script>
+<script src="js/pulse-model.js?v=18"></script>
 <script type="module">
-import { requireAdmin, listTemplates, saveTemplate } from "./js/db.js?v=16";
+import { requireAdmin, listTemplates, saveTemplate } from "./js/db.js?v=18";
 const PM = globalThis.PulseModel;
 const LABELS = {
   help: ["צריך עזרה", "הלקוח סימן «לא ברור לי» או «צריך עזרה» במשימה"],

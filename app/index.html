@@ -7,7 +7,7 @@
 <title>מערכת תכל'ס</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=16">
+<link rel="stylesheet" href="css/app.css?v=18">
 <style>
 .pulse{display:grid;gap:10px;margin-bottom:28px}
 .pulse-intro{color:var(--muted);font-size:15px;margin:-8px 0 12px}
@@ -29,6 +29,10 @@
 .pr-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px;border-top:1px solid var(--line);padding-top:8px}
 .pr-form select,.pr-form input{font:inherit;font-size:15px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
 .pr-form input.why{flex:1 1 200px}.pr-form input.hours{width:90px}
+.waiting{background:#fff;border:2px solid var(--gold);border-radius:12px;padding:12px 14px;margin-bottom:22px}
+.waiting h2{margin:0 0 4px;font-size:19px}.waiting p{margin:0 0 8px;color:var(--muted);font-size:15px}
+.waiting ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.waiting li{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:6px}
 .pulse-warn{margin:0;font-size:14px;color:var(--bronze);background:#fff;border:1px solid var(--gold);border-radius:10px;padding:8px 12px}
 .pr-msgs{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .pr-msg{background:#fff;border:1px solid var(--gold);border-radius:10px;padding:8px 12px;display:grid;gap:4px;font-size:15px}
@@ -41,7 +45,7 @@
 </head>
 <body>
 <header class="top"><img src="logo.png" alt="תכל'ס"><span class="who"><a href="pros.html">אנשי מקצוע</a> · <a href="messages.html">נוסחי הודעות</a> · <span id="who"></span> · <a href="#" id="out">יציאה</a></span></header>
-<main class="wrap"><h2>הדופק השבועי</h2>
+<main class="wrap"><div id="drafts"></div><h2>הדופק השבועי</h2>
 <p class="pulse-intro">מי צריך מגע השבוע – הדחוף למעלה.</p>
 <div class="pulse" id="pulse"><p class="empty">טוען…</p></div>
 <div class="head"><h2>הלקוחות שלי</h2><button class="btn" id="add">+ לקוח חדש</button></div>
@@ -53,9 +57,9 @@
   <div class="row"><button class="btn" type="submit">פתיחת מפה</button><button class="link" type="button" id="cancel">ביטול</button></div>
   <p class="err hidden" id="newErr"></p>
 </form><div class="list" id="list"><p class="empty">טוען…</p></div></main>
-<script src="js/pulse-model.js?v=16"></script>
+<script src="js/pulse-model.js?v=18"></script>
 <script type="module">
-import { requireAdmin, listBusinesses, signOut, STAGES, addClient, pulse, pulseTaskData, listTemplates, setOutcome, pulseMessages, setMessageHandled } from "./js/db.js?v=16";
+import { requireAdmin, listBusinesses, signOut, STAGES, addClient, pulse, pulseTaskData, listTemplates, setOutcome, pulseMessages, setMessageHandled, listDrafts } from "./js/db.js?v=18";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const when = d => d ? new Date(d).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "עוד לא נשמר";
 const me = await requireAdmin();
@@ -159,6 +163,7 @@ function pulseRow(r, f, tpl, msgs, tf) {
     if (tpl && !tpl.approved) acts.append(el("span", { className: "draft", textContent: "טיוטה", title: "הנוסח עוד לא אושר – אפשר לאשר בנוסחי הודעות" }));
   }
   acts.append(el("a", { className: "link", href: "map.html?b=" + encodeURIComponent(r.business_id), textContent: "פתיחת המפה" }));
+  acts.append(el("a", { className: "link", href: "items.html?b=" + encodeURIComponent(r.business_id), textContent: "פגישות ומסמכים" }));
   return el("div", { className: "pr f-" + f },
     el("div", { className: "pr-head" }, el("span", { className: "n", textContent: r.name || "" }),
       el("span", { className: "b", textContent: r.business || "" }), el("span", { className: "flag", textContent: PM.WORDS[f] })),
@@ -197,6 +202,23 @@ async function loadPulse() {
   }));
 }
 loadPulse();
+
+// Drafts waiting for approval: nothing here is visible to a client until it is published from its own screen.
+(async () => {
+  const box = document.getElementById("drafts");
+  try {
+    const rows = await listDrafts();
+    if (!rows.length) return;
+    const KIND = { summary: "סיכום פגישה", doc: "מסמך", shared: "מסמך משותף" };
+    const dm = (s) => { const [y, m, d] = String(s).split("-"); return +d + "." + +m; };
+    box.replaceChildren(el("section", { className: "waiting" },
+      el("h2", { textContent: rows.length === 1 ? "טיוטה אחת מחכה לאישור שלך" : rows.length + " טיוטות מחכות לאישור שלך" }),
+      el("p", { textContent: "הלקוח לא רואה אותן. עוברים, מתקנים, ורק אז מפרסמים." }),
+      el("ul", {}, ...rows.map(r => el("li", {},
+        el("span", { textContent: ((r.businesses && r.businesses.name) || "לקוח") + " · " + (KIND[r.kind] || r.kind) + " · " + r.title + " (" + dm(r.item_date) + ")" }),
+        el("a", { className: "link", href: "items.html?b=" + encodeURIComponent(r.business_id), textContent: "לעבור ולפרסם" }))))));
+  } catch (x) { console.error(x); }
+})();
 
 try {
   const rows = await listBusinesses();

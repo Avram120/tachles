@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>פגישות ומסמכים – תכל'ס</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=18">
+<style>
+.hint{color:var(--muted);font-size:15px;margin:-8px 0 16px}
+.logo-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:18px;font-size:15px}
+.logo-row img{height:44px;max-width:160px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px}
+.logo-row .msg{font-size:13px}.logo-row .msg.ok{color:#2F7D4F}.logo-row .msg.bad{color:#B5523B}
+.newbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.it{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;margin-bottom:14px}
+.it-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.it-kind{font-weight:700;color:var(--bronze)}
+.st{font-size:13px;border-radius:999px;padding:1px 10px;white-space:nowrap}
+.st.ok{color:#2F7D4F;border:1px solid #2F7D4F;background:#fff}
+.st.draft{background:var(--gold-l);border:1px solid var(--gold)}
+.it-row{display:grid;grid-template-columns:1fr 170px;gap:10px}
+.it label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.it input[type=text],.it input[type=date],.it textarea{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--charcoal)}
+.it textarea{min-height:180px;resize:vertical}
+.it textarea.short{min-height:64px}
+.it-file{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:15px}
+.it details{font-size:15px}
+.it summary{cursor:pointer;color:var(--bronze);font-weight:700}
+.prev{background:#fff;border:1px dashed var(--gold);border-radius:10px;padding:12px 14px;margin-top:8px}
+.prev h4{margin:10px 0 4px;font-size:16px;color:var(--bronze)}
+.prev h4:first-child{margin-top:0}
+.prev p{margin:4px 0}
+.prev ul{margin:4px 0;padding-inline-start:20px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.acts .btn{padding:8px 16px;font-size:15px}
+.acts .msg{font-size:13px}.acts .msg.ok{color:#2F7D4F}.acts .msg.bad{color:#B5523B}
+.danger{color:#B5523B}
+.mt{display:grid;gap:8px}
+.mt-row{display:grid;grid-template-columns:1fr 170px auto;gap:8px;align-items:center}
+.mt h4{margin:0;font-size:15px;color:var(--bronze)}
+.mt small{color:var(--muted);font-size:14px}
+@media (max-width:560px){.mt-row{grid-template-columns:1fr auto}.mt-row input[type=date]{grid-column:1}}
+@media (max-width:560px){.it-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><img src="logo.png" alt="תכל'ס"><span class="who"><a href="./">← לקוחות</a> · <a id="toMap" href="./">המפה של הלקוח</a> · <span id="who"></span></span></header>
+<main class="wrap"><h2 id="title">פגישות ומסמכים</h2>
+<p class="hint">כאן שומרים בשביל הלקוח סיכומי פגישות, מסמכים משותפים בגוגל שעובדים עליהם יחד, ומסמכים סגורים ב-PDF. כל דבר חדש נשמר כטיוטה, והלקוח לא רואה אותו. רק אחרי לחיצה על «פרסם ללקוח» הוא מופיע אצלו בלשונית «מסמכים». מה שפורסם נראה לכל מי שיש לו כניסה לעסק הזה, ולא רק למי שישב בפגישה. לא כותבים כאן שמות או פרטים מזהים של מטופלים, וכמה שפחות פרטים על עובדים.</p>
+<section class="logo-row" id="logoRow"></section>
+<div class="newbar">
+  <button class="btn" type="button" id="newSummary">+ סיכום פגישה חדש</button>
+  <button class="btn" type="button" id="newShared">+ מסמך משותף בגוגל</button>
+  <button class="btn" type="button" id="newDoc">+ מסמך סגור (PDF)</button>
+</div>
+<p class="err hidden" id="err"></p>
+<div id="box"><p class="empty">טוען…</p></div></main>
+<script src="js/client-model.js?v=18"></script>
+<script type="module">
+import { requireAdmin, getBusinessName, listItems, addItem, updateItem, uploadDoc, docUrl, deleteItem, listMeetingTasks, saveMeetingTasks, uploadLogo, logoUrl, removeLogo } from "./js/db.js?v=18";
+const CM = globalThis.ClientModel;
+const MAX_FILE = 10 * 1024 * 1024;
+const bid = new URLSearchParams(location.search).get("b");
+const me = await requireAdmin();
+document.getElementById("who").textContent = me.email;
+const box = document.getElementById("box"), err = document.getElementById("err");
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, attrs); e.append(...kids.flat().filter(k => k != null)); return e; };
+const fail = (text) => { err.textContent = text; err.classList.remove("hidden"); };
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const ddmmyy = (s) => { const [y, m, d] = String(s).slice(0, 10).split("-"); return +d + "." + +m + "." + y; };
+let items = [];
+let tasksOf = new Map(); // item id → the saved tasks of that summary
+
+// What the client will see for a summary text: the same blocks the client area draws.
+function preview(text) {
+  const out = el("div", { className: "prev" });
+  let ul = null;
+  for (const b of CM.summaryBlocks(text)) {
+    if (b.t === "li") { if (!ul) { ul = el("ul"); out.append(ul); } ul.append(el("li", { textContent: b.text })); continue; }
+    ul = null;
+    out.append(el(b.t === "h" ? "h4" : "p", { textContent: b.text }));
+  }
+  if (!out.childNodes.length) out.append(el("p", { textContent: "עוד לא נכתב כלום." }));
+  return out;
+}
+
+function card(it) {
+  const isDoc = it.kind === "doc", isShared = it.kind === "shared", short = isDoc || isShared;
+  const url = el("input", { type: "text", value: it.url || "", dir: "ltr", placeholder: "https://docs.google.com/document/d/..." });
+  const st = el("span");
+  const title = el("input", { type: "text", value: it.title, maxLength: 200 });
+  const date = el("input", { type: "date", value: it.item_date });
+  const body = el("textarea", { value: it.body || "", maxLength: 20000, className: short ? "short" : "" });
+  const msg = el("span", { className: "msg" });
+  const say = (text, bad) => { msg.className = "msg " + (bad ? "bad" : "ok"); msg.textContent = text; };
+  const prevBox = el("div");
+  const drawPrev = () => prevBox.replaceChildren(preview(body.value));
+  const fileLine = el("div", { className: "it-file" });
+  // Meeting tasks (summaries only): edited here, saved together with the summary.
+  let saved = tasksOf.get(it.id) || [];
+  let draft = saved.map((t) => ({ id: t.id, what: t.what, due: t.due || "" }));
+  const taskBox = el("div", { className: "mt" });
+  const drawTasks = () => {
+    const rows = draft.map((t, i) => {
+      const what = el("input", { type: "text", value: t.what, maxLength: 300, placeholder: "מה צריך לעשות" });
+      what.oninput = () => { t.what = what.value; msg.textContent = ""; };
+      const due = el("input", { type: "date", value: t.due || "" });
+      due.onchange = () => { t.due = due.value; msg.textContent = ""; };
+      const del = el("button", { className: "link danger", type: "button", textContent: "הסר" });
+      del.onclick = () => { draft.splice(i, 1); drawTasks(); };
+      return el("div", { className: "mt-row" }, what, due, del);
+    });
+    const add = el("button", { className: "link", type: "button", textContent: "+ משימה" });
+    add.onclick = () => { draft.push({ id: null, what: "", due: "" }); drawTasks(); const all = taskBox.querySelectorAll("input[type=text]"); all[all.length - 1].focus(); };
+    taskBox.replaceChildren(el("h4", { textContent: "משימות של הלקוח שעלו בפגישה" }),
+      el("small", { textContent: "אחרי הפרסום הן מופיעות בלוח המשימות שלו, בקבוצה «מהפגישות שלנו», והוא מסמן אותן כמו כל משימה. התאריך הוא עד מתי, ולא חובה." }),
+      ...rows, add);
+  };
+  const acts = el("div", { className: "acts" });
+  const fields = () => Object.assign({ title: title.value.trim(), item_date: date.value || today(), body: body.value.trim() },
+    isShared ? { url: url.value.trim() || null } : {});
+
+  const showState = () => {
+    st.className = "st " + (it.published ? "ok" : "draft");
+    st.textContent = it.published ? "פורסם ללקוח" + (it.published_at ? " ב-" + ddmmyy(it.published_at) : "") : "טיוטה, הלקוח לא רואה";
+  };
+  const drawFile = () => {
+    if (!isDoc) return;
+    const pick = el("input", { type: "file", accept: "application/pdf" });
+    pick.onchange = async () => {
+      const f = pick.files && pick.files[0];
+      if (!f) return;
+      if (f.type !== "application/pdf") return say("אפשר להעלות רק קובץ PDF.", true);
+      if (f.size > MAX_FILE) return say("הקובץ גדול מדי. הגודל המרבי הוא 10 מגה.", true);
+      say("מעלה את הקובץ…");
+      // Replacing the file of a published document hides it first: a wrong file never reaches the client
+      // without a deliberate "פרסם ללקוח".
+      const wasPublished = it.published;
+      try {
+        if (wasPublished) Object.assign(it, await updateItem(it.id, { published: false }));
+        Object.assign(it, await uploadDoc(it, f));
+        say(wasPublished ? "הקובץ הוחלף, והמסמך חזר לטיוטה. כדי שהלקוח יראה אותו, פרסם שוב." : "הקובץ עלה ונשמר");
+      } catch (x) { console.error(x); say("לא הצלחתי להעלות את הקובץ. בדוק את החיבור ונסה שוב.", true); }
+      showState(); drawFile(); drawActs();
+    };
+    const open = it.file_path ? el("button", { className: "link", type: "button", textContent: "לפתיחת הקובץ שהועלה" }) : null;
+    if (open) open.onclick = async () => {
+      const w = window.open("", "_blank");
+      try { const url = await docUrl(it.file_path); if (w) { w.opener = null; w.location.href = url; } else location.href = url; }
+      catch (x) { console.error(x); if (w) w.close(); say("לא הצלחתי לפתוח את הקובץ.", true); }
+    };
+    fileLine.replaceChildren(el("span", { textContent: it.file_path ? "יש קובץ. להחלפה בוחרים קובץ אחר:" : "עוד אין קובץ. בוחרים קובץ PDF מהמחשב:" }), pick, open);
+  };
+
+  const run = async (extra, okText) => {
+    const f = Object.assign(fields(), extra || {});
+    if (!f.title) { say("חסרה כותרת.", true); title.focus(); return; }
+    if (isShared && f.url && !CM.sharedDoc(f.url)) { say("זה לא קישור למסמך בגוגל. מעתיקים את הכתובת מהדפדפן כשהמסמך פתוח.", true); url.focus(); return; }
+    if (f.published && isShared && !f.url) { say("אי אפשר לפרסם בלי קישור למסמך.", true); url.focus(); return; }
+    if (f.published && !short && !f.body) { say("אי אפשר לפרסם סיכום ריק.", true); body.focus(); return; }
+    if (f.published && isDoc && !it.file_path) { say("אי אפשר לפרסם מסמך בלי קובץ.", true); return; }
+    acts.querySelectorAll("button").forEach(b => { b.disabled = true; });
+    try {
+      // Tasks first: if the summary is being published, its tasks are already in place when the client sees it.
+      if (!short) {
+        saved = await saveMeetingTasks(it, draft.map(t => ({ id: t.id, what: t.what.trim(), due: t.due })).filter(t => t.what), saved);
+        tasksOf.set(it.id, saved);
+        draft = saved.map((t) => ({ id: t.id, what: t.what, due: t.due || "" })); drawTasks();
+      }
+      Object.assign(it, await updateItem(it.id, f)); say(okText);
+    }
+    catch (x) { console.error(x); say("לא הצלחתי לשמור. בדוק את החיבור ונסה שוב.", true); }
+    showState(); drawActs();
+  };
+  const drawActs = (confirmDelete) => {
+    if (confirmDelete) {
+      const yes = el("button", { className: "btn", type: "button", textContent: "כן, למחוק" });
+      const no = el("button", { className: "link", type: "button", textContent: "ביטול" });
+      yes.onclick = async () => {
+        yes.disabled = no.disabled = true;
+        try { await deleteItem(it); items = items.filter(x => x !== it); draw(); }
+        catch (x) { console.error(x); say("לא הצלחתי למחוק. נסה שוב.", true); drawActs(); }
+      };
+      no.onclick = () => drawActs();
+      return acts.replaceChildren(el("span", { className: "danger", textContent: it.published ? "זה יימחק גם אצל הלקוח. למחוק?" : "למחוק את הטיוטה?" }), yes, no, msg);
+    }
+    const save = el("button", { className: it.published ? "btn" : "link", type: "button", textContent: it.published ? "שמירת השינויים" : "שמירה כטיוטה" });
+    save.onclick = () => run(null, it.published ? "נשמר, והלקוח רואה את הגרסה החדשה" : "נשמר כטיוטה");
+    const pub = el("button", { className: it.published ? "link" : "btn", type: "button", textContent: it.published ? "הסתר מהלקוח" : "פרסם ללקוח" });
+    pub.onclick = () => (it.published ? run({ published: false }, "הוסתר, הלקוח כבר לא רואה") : run({ published: true }, "פורסם, הלקוח רואה את זה עכשיו"));
+    const del = el("button", { className: "link danger", type: "button", textContent: "מחיקה" });
+    del.onclick = () => drawActs(true);
+    acts.replaceChildren(...(it.published ? [save, pub] : [pub, save]), del, msg);
+  };
+
+  body.oninput = () => { msg.textContent = ""; drawPrev(); };
+  showState(); drawFile(); drawActs(); if (!short) { drawPrev(); drawTasks(); }
+  return el("section", { className: "it" },
+    el("div", { className: "it-head" }, el("span", { className: "it-kind", textContent: isShared ? "מסמך משותף בגוגל" : isDoc ? "מסמך סגור (PDF)" : "סיכום פגישה" }), st),
+    el("div", { className: "it-row" }, el("label", {}, "כותרת", title), el("label", {}, short ? "תאריך" : "תאריך הפגישה", date)),
+    isDoc ? fileLine : null,
+    isShared ? el("label", {}, "הקישור למסמך בגוגל. הלקוח יפתח אותו ויעבוד עליו מתוך המערכת, ולכן צריך לשתף את המסמך בגוגל עם המייל שלו, עם הרשאת עריכה.", url) : null,
+    el("label", {}, short ? "כמה מילים על המסמך (לא חובה)" : "הסיכום. שורה שמתחילה ב-# היא כותרת, ושורה שמתחילה במקף היא נקודה ברשימה.", body),
+    short ? null : el("details", {}, el("summary", { textContent: "כך הלקוח יראה את הסיכום" }), prevBox),
+    short ? null : taskBox,
+    acts);
+}
+
+function draw() {
+  box.replaceChildren(...(items.length ? items.map(card) : [el("p", { className: "empty", textContent: "עוד אין כאן סיכומים או מסמכים ללקוח הזה." })]));
+}
+async function create(kind) {
+  err.classList.add("hidden");
+  try {
+    const d = today();
+    const it = await addItem(bid, { kind, item_date: d, title: kind !== "summary" ? "מסמך חדש" : "סיכום הפגישה שלנו, " + ddmmyy(d).split(".").slice(0, 2).join(".") });
+    items = [it, ...items]; draw(); window.scrollTo(0, 0);
+  } catch (x) { console.error(x); fail("לא הצלחתי ליצור. בדוק את החיבור ונסה שוב."); }
+}
+document.getElementById("newSummary").onclick = () => create("summary");
+document.getElementById("newDoc").onclick = () => create("doc");
+document.getElementById("newShared").onclick = () => create("shared");
+
+// The client's logo: shown at the top of their area, next to the Tachles logo.
+async function drawLogo(note, bad) {
+  const row = document.getElementById("logoRow");
+  const url = await logoUrl(bid).catch(() => null);
+  const pick = el("input", { type: "file", accept: "image/png,image/jpeg,image/webp" });
+  const msg = el("span", { className: "msg " + (bad ? "bad" : "ok"), textContent: note || "" });
+  pick.onchange = async () => {
+    const f = pick.files && pick.files[0];
+    if (!f) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(f.type)) return drawLogo("אפשר להעלות תמונה מסוג PNG או JPG.", true);
+    if (f.size > 1024 * 1024) return drawLogo("התמונה גדולה מדי. הגודל המרבי הוא 1 מגה.", true);
+    try { await uploadLogo(bid, f); drawLogo("הלוגו נשמר, והלקוח רואה אותו בראש האזור שלו."); }
+    catch (x) { console.error(x); drawLogo("לא הצלחתי להעלות את הלוגו. נסה שוב.", true); }
+  };
+  const del = url ? el("button", { className: "link danger", type: "button", textContent: "הסר את הלוגו" }) : null;
+  if (del) del.onclick = async () => { try { await removeLogo(bid); drawLogo("הלוגו הוסר."); } catch (x) { console.error(x); drawLogo("לא הצלחתי להסיר. נסה שוב.", true); } };
+  row.replaceChildren(el("strong", { textContent: "הלוגו של העסק" }), url ? el("img", { src: url, alt: "הלוגו של העסק" }) : null,
+    el("span", { textContent: url ? "להחלפה בוחרים תמונה אחרת:" : "עוד אין לוגו, ולכן הלקוח רואה שתי אותיות במקומו. בוחרים תמונה מהמחשב:" }), pick, del, msg);
+}
+
+if (!bid) { box.replaceChildren(); fail("חסר לקוח בכתובת. חזור לרשימת הלקוחות ופתח משם."); }
+else {
+  document.getElementById("toMap").href = "map.html?b=" + encodeURIComponent(bid);
+  try {
+    const [b, rows, mt] = await Promise.all([getBusinessName(bid), listItems(bid), listMeetingTasks(bid)]);
+    for (const t of mt) { if (!tasksOf.has(t.item_id)) tasksOf.set(t.item_id, []); tasksOf.get(t.item_id).push(t); }
+    document.getElementById("title").textContent = "פגישות ומסמכים: " + b.name + (b.business ? " · " + b.business : "");
+    items = rows; draw(); drawLogo();
+  } catch (x) { console.error(x); box.replaceChildren(); fail("לא הצלחתי לטעון. נסה לרענן."); }
+}
+</script>
+</body>
+</html>

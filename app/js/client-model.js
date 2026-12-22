@@ -99,6 +99,19 @@
     });
   }
 
+  // Tasks that came up in meetings join the plan as one extra "recommendation" of their own (meeting: true),
+  // newest meeting first. It has no stage and no domain, so ladder / domain logic leaves it alone.
+  const MEETINGS_REC = "_meetings";
+  function mergeMeetingTasks(view, meetingTasks, items) {
+    const dateOf = new Map((items || []).map((it) => [it.id, String(it.item_date || "")]));
+    const tasks = (meetingTasks || []).filter((t) => t && txt(t.what) && dateOf.has(t.item_id))
+      .map((t) => ({ id: t.id, what: txt(t.what), meet: true, due: t.due || null, from: dateOf.get(t.item_id), pos: Number(t.position) || 0 }))
+      .sort((a, b) => b.from.localeCompare(a.from) || a.pos - b.pos);
+    if (!tasks.length) return view;
+    return Object.assign({}, view, { recs: [...recs(view),
+      { id: MEETINGS_REC, num: null, title: "משימות שעלו בפגישות", stage: null, domainId: null, why: "", meeting: true, tasks }] });
+  }
+
   function recProgress(rec, progress) {
     let done = 0, total = 0;
     ((rec && rec.tasks) || []).forEach((t) => {
@@ -239,8 +252,9 @@
 
   // Plan sections: by ladder stage (when there is a ladder), else by domain in map order; "כללי" last.
   function groupRecs(view) {
-    const list = recs(view), ladder = (view && view.ladder) || [];
-    const groups = [];
+    const all = recs(view), list = all.filter((r) => !r.meeting), ladder = (view && view.ladder) || [];
+    const meet = all.filter((r) => r.meeting);
+    const groups = meet.length ? [{ key: MEETINGS_REC, stageId: null, title: "מהפגישות שלנו", recs: meet }] : [];
     if (ladder.length) {
       ladder.forEach((st) => {
         const rs = list.filter((r) => r.stage === st.id);
@@ -260,32 +274,115 @@
   }
 
   // "מה עוד עלה": everything from the diagnosis that is not handled now. Read-only.
+  // Ideas are grouped as in the admin's ideas bank: by domain, else by the journey step, else "כללי" (last).
   function moreSections(view) {
     const v = view || {};
     const ideas = [];
     (v.ideas || []).forEach((it) => {
-      const title = domainName(v, it.domainId) || "כללי";
+      const dn = domainName(v, it.domainId), title = dn || txt(it.step) || "כללי";
       let g = ideas.find((x) => x.title === title);
-      if (!g) { g = { title, items: [] }; ideas.push(g); }
+      if (!g) { g = { title, rank: dn ? 0 : title === "כללי" ? 2 : 1, items: [] }; ideas.push(g); }
       g.items.push(it);
     });
-    ideas.sort((a, b) => (a.title === "כללי") - (b.title === "כללי"));
+    ideas.sort((a, b) => a.rank - b.rank);
+    const dil = v.dilemmas || [];
     return {
       ideas,
       waiting: (v.domains || []).filter((d) => !d.active),
-      dilemmas: (v.dilemmas || []).slice(),
+      dilemmas: [...dil.filter((d) => d.status !== "decided"), ...dil.filter((d) => d.status === "decided")], // open ones first
       notes: (v.notes || []).slice(),
     };
+  }
+
+  // What Avraham marked on a task, shown only while the client has not marked it himself. "" = no tag.
+  const ADMIN_WORD = { done: "בוצע", doing: "בעבודה", postponed: "נדחה" };
+  function adminTag(task, clientStatus) {
+    const w = task && !task.mine && !task.meet ? ADMIN_WORD[task.adminStatus] : "";
+    return w && (clientStatus || "todo") === "todo" ? "אצל אברהם: " + w : "";
+  }
+
+  // "2027-01-15" → "15.1.2027"; a full timestamp gives its day on the reader's clock; any other text is shown as it was written.
+  function dateText(s) {
+    const t = txt(s), m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+    if (m) return +m[3] + "." + +m[2] + "." + m[1];
+    const d = /^\d{4}-\d{2}-\d{2}T/.test(t) ? new Date(t) : null;
+    return d && !isNaN(d) ? d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear() : t;
+  }
+
+  // The small lines under a task: [[label, text, ltr-text], ...] per line; only what has a value. Old views have none.
+  function taskDetails(t) {
+    const x = t || {}, pro = x.pro && typeof x.pro === "object" ? x.pro : null;
+    const who = pro ? [txt(pro.name), txt(pro.field)].filter(Boolean).join(" – ") : "";
+    const line2 = [
+      !x.meet && txt(x.due) ? ["עד מתי", dateText(x.due), ""] : null,
+      pro && (who || txt(pro.phone)) ? ["למי פונים", who, txt(pro.phone)] : null,
+      txt(x.milestone) ? ["אבן דרך", txt(x.milestone), ""] : null,
+    ].filter(Boolean);
+    return [txt(x.firstStep) ? [["צעד ראשון", txt(x.firstStep), ""]] : [], line2].filter((l) => l.length);
+  }
+
+  // How an active domain is measured, as label/value pairs (the admin's "איך מודדים" box). Old views carry only kind and target.
+  const KIND_WORD = { count: "נספר", steps: "שלבים", feel: "תחושה" };
+  function measureFacts(d) {
+    const x = d || {}, out = [];
+    const add = (label, v) => { if (txt(v)) out.push([label, txt(v)]); };
+    add("איך מודדים", KIND_WORD[x.kind]);
+    if (x.kind === "feel") { add("השאלה", x.unit); add("דירוג היום (1–10)", x.start); }
+    else { add("היום", x.start); add("יעד", x.target); add("מה סופרים", x.unit); }
+    const p = x.progress;
+    if (p && typeof p === "object" && Number.isFinite(p.done) && p.total > 0) // nothing to count yet: no line
+      out.push(["התקדמות", p.done + " מתוך " + p.total + (p.by === "milestones" ? " אבני דרך" : " משימות")]);
+    return out;
+  }
+
+  // Diagnosis-meeting recaps that have something to show, in meeting order.
+  function recapList(view) {
+    return ((view && Array.isArray(view.recaps) && view.recaps) || []).filter((r) => r && typeof r === "object")
+      .map((r) => ({ meeting: r.meeting, agreed: txt(r.agreed), next: txt(r.next),
+        tasks: (Array.isArray(r.tasks) ? r.tasks : []).filter((t) => t && txt(t.text)) }))
+      .filter((r) => r.agreed || r.next || r.tasks.length);
   }
   const moreEmpty = (s) => !s.ideas.length && !s.waiting.length && !s.dilemmas.length && !s.notes.length;
 
   const STATE_CLASS = { "עובד": "ok", "חלש": "weak", "חסר": "missing", "לא ידוע": "unknown" };
   const stateClass = (word) => STATE_CLASS[word] || "unknown";
 
+  // A summary text → blocks for display. "# x" is a heading, "- x" / "• x" a list point, anything else a paragraph.
+  // Used by the client area and by the admin preview, so both always show the same thing.
+  function summaryBlocks(text) {
+    const out = [];
+    for (const raw of String(text || "").split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      let m;
+      if ((m = /^#+\s*(.+)$/.exec(line))) out.push({ t: "h", text: m[1].trim() });
+      else if ((m = /^[-•]\s*(.+)$/.exec(line))) out.push({ t: "li", text: m[1].trim() });
+      else out.push({ t: "p", text: line });
+    }
+    return out;
+  }
+  // A shared Google document: the address to open in a new window and the one to show inside the page.
+  // Anything that is not a Google Docs / Sheets / Slides address gives null, so no other site is ever framed.
+  function sharedDoc(url) {
+    const m = /^https:\/\/docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([A-Za-z0-9_-]{20,})(?:[\/?#]|$)/.exec(String(url || "").trim());
+    if (!m) return null;
+    const base = "https://docs.google.com/" + m[1] + "/d/" + m[2];
+    return { open: base + "/edit", embed: base + "/edit?rm=minimal&embedded=true" };
+  }
+  // Two letters that stand in for a business that has no logo yet: the first letter of its first two words.
+  function monogram(name) {
+    const words = txt(name).replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean);
+    return words.slice(0, 2).map((w) => w[0]).join("");
+  }
+  // Newest first; items of the same day keep the order they were given in.
+  const sortItems = (items) => (items || []).slice().sort((a, b) => String(b.item_date).localeCompare(String(a.item_date)));
+
   globalThis.ClientModel = {
     LETTERS, FEEDBACK, DOMAIN_FALLBACK,
     weekStart, mergeProgress, mergeClientTasks, recProgress, stageDone, closesStage, reasonFor, withLock, whenFree, stageInfo, currentStage,
     weekTasks, nextTask, dayOf, isViewOnly, taskOptions, firstName, authMessage, rpcMessage, feedbackFor,
     domainColor, domainName, groupRecs, moreSections, moreEmpty, stateClass,
+    summaryBlocks, sortItems, sharedDoc, monogram, mergeMeetingTasks, MEETINGS_REC,
+    adminTag, dateText, taskDetails, measureFacts, recapList,
   };
 })();

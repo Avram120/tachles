@@ -1,7 +1,7 @@
 // Client area page: session → business → load plan/progress/own tasks → tabs. Every change goes through
 // member RPCs (set_task, add/edit/delete_client_task, send_message); the UI updates first and rolls back on error.
-import { render } from "./client-views.js?v=16";
-import { login, noAccess, chooseBusiness, message } from "./client-login.js?v=16";
+import { render } from "./client-views.js?v=18";
+import { login, noAccess, chooseBusiness, message } from "./client-login.js?v=18";
 const CM = globalThis.ClientModel;
 const BIZ_KEY = "tk.client.biz";
 const store = {
@@ -35,17 +35,41 @@ export async function start(sb) {
     return message(root, CM.FEEDBACK.loadFailTitle, CM.FEEDBACK.loadFail, () => location.reload(), signOut);
   }
 
+  // Summaries and documents are an extra: if they fail to load, the plan still opens (the tab then shows empty).
+  let items = [];
+  try {
+    const r = await sb.from("client_items").select("id,kind,title,body,file_path,url,item_date").eq("business_id", bid)
+      .order("item_date", { ascending: false }).order("created_at", { ascending: false });
+    if (r.error) console.error(r.error); else items = r.data || [];
+  } catch (x) { console.error(x); }
+  // The business logo is optional (plans/<business>/logo); without it the header shows two letters.
+  let logoUrl = null;
+  try {
+    const r = await sb.storage.from("plans").createSignedUrl(bid + "/logo", 3600);
+    if (!r.error && r.data && r.data.signedUrl) logoUrl = r.data.signedUrl;
+  } catch (x) { /* no logo */ }
+  let meetingTasks = [];
+  try {
+    const r = await sb.from("meeting_tasks").select("id,item_id,what,due,position").eq("business_id", bid);
+    if (r.error) console.error(r.error); else meetingTasks = r.data || [];
+  } catch (x) { console.error(x); }
+  const withAll = (tasks) => CM.mergeMeetingTasks(CM.mergeClientTasks(base, tasks), meetingTasks, items);
+
   const base = plan.data.view;
   let clientTasks = own.data || [];
-  const tabFromHash = () => (["map", "plan", "week", "more"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "map");
+  const tabFromHash = () => (["map", "plan", "week", "meet", "more"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "map");
   const S = {
-    biz, many: rows.length > 1,
-    view: CM.mergeClientTasks(base, clientTasks), progress: null, viewOnly: CM.isViewOnly(biz, new Date()),
+    biz, many: rows.length > 1, items, docOpen: null, logoUrl,
+    view: null, progress: null, viewOnly: CM.isViewOnly(biz, new Date()),
     tab: tabFromHash(), pick: false, open: new Set(), pending: null, editing: null, adding: null, deleting: null, stageCard: null, contact: null, busy: new Map(),
   };
+  S.view = withAll(clientTasks);
   S.progress = CM.mergeProgress(S.view, prog.data || []);
   const first = CM.nextTask(S.view, S.progress);
   if (first) S.open.add(first.recId);
+  // On a computer every recommendation starts open, with its tasks laid out as a table, like the admin's screen.
+  // On a phone they start closed (only the next one is open), or the page would be very long.
+  if (window.matchMedia && window.matchMedia("(min-width:900px)").matches) S.view.recs.forEach((r) => S.open.add(r.id));
 
   const toastEl = document.getElementById("toast");
   let toastTimer;
@@ -57,7 +81,7 @@ export async function start(sb) {
     toastTimer = setTimeout(() => { toastEl.className = "ca-toast"; }, bad ? 5000 : 3200);
   }
   const draw = () => render(root, S, A);
-  const rebuild = () => { S.view = CM.mergeClientTasks(base, clientTasks); };
+  const rebuild = () => { S.view = withAll(clientTasks); };
   const recOf = (taskId) => S.view.recs.find((r) => r.tasks.some((t) => t.id === taskId));
   const blank = { status: "todo", week_of: null, reason: null, note: "" };
 
@@ -193,6 +217,14 @@ export async function start(sb) {
       S.contact = null; draw(); toast(CM.feedbackFor("contactSent"));
     },
 
+    openShared(id) { S.docOpen = id; draw(); },
+    closeShared() { S.docOpen = null; draw(); },
+    async openDoc(path) {
+      const w = window.open("", "_blank");
+      const { data, error } = await sb.storage.from("docs").createSignedUrl(path, 600);
+      if (error || !data || !data.signedUrl) { if (w) w.close(); return toast(CM.feedbackFor("pdfError"), true); }
+      if (w) { w.opener = null; w.location.href = data.signedUrl; } else location.href = data.signedUrl;
+    },
     async openPdf() {
       const w = window.open("", "_blank");
       const { data, error } = await sb.storage.from("plans").createSignedUrl(bid + "/plan.pdf", 600);
