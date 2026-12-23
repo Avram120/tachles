@@ -2398,8 +2398,8 @@ function intro(){
     '<div class="card startcard"><h2>מה מחכה מאחורי הדלתות?</h2><p>מאחורי כל דלת מחכה תחום אחר בעסק: הלקוחות, המחיר, מה שאתם מציעים, הכסף, מי שעושה את העבודה, והדרך שבה אתם מחליטים. בכל דלת תפגשו כמה מצבים מהיום־יום, פעם תבחרו כרטיס, פעם תזיזו סרגל ופעם תשלימו משפט, ובכל פעם תסמנו מה הכי דומה למה שקורה אצלכם.</p><p>אחרי הדלת השישית נחבר את כל מה שסימנתם לתמונה אחת של העסק: מה כבר עובד אצלכם, מאיזה תחום כדאי להתחיל, ותוכנית לשלושה שבועות עם צעד אחד לכל שבוע.</p><p>האבחון בחינם, ובדרך כלל נדרשות לו בין 10 ל-15 דקות. ההתקדמות נשמרת בדפדפן הזה אחרי כל מסך. גם אם תעצרו באמצע דלת, תוכלו לחזור מאותו מכשיר ולהמשיך מהמסך שבו עצרתם.</p>' +
       '<button class="btn" id="start" style="width:100%">לפתוח את הדלת הראשונה</button></div>' +
     '</section>');
-  $("#start").addEventListener("click", function(){ profile(0); });
-  $("#start0").addEventListener("click", function(){ profile(0); });
+  $("#start").addEventListener("click", function(){ confetti(60); vibrate(15); profile(0); });
+  $("#start0").addEventListener("click", function(){ confetti(60); vibrate(15); profile(0); });
 }
 
 function openSecret(){ if (!complete()) return board(); secret(); }
@@ -2415,8 +2415,10 @@ function profile(i){
     p.opts.map(function(o,j){ return '<button class="opt" data-v="' + o.v + '"><span class="L">' + letters(j) + '</span>' + esc(o.t) + '</button>'; }).join("") +
     '</div></section>');
   $$(".opt").forEach(function(b){ b.addEventListener("click", function(){
-    S.profile[p.id] = b.dataset.v; b.classList.add("sel");
-    setTimeout(function(){ profile(i+1); }, 220);
+    S.profile[p.id] = b.dataset.v; b.classList.add("sel"); vibrate(10);
+    $$(".opt").forEach(function(x){ x.disabled = true; if (x !== b) x.classList.add("dim"); });
+    if (i === G.profile.length - 1) { confetti(110); toast("יוצאים לדרך, שש הדלתות לפניכם", 2600); } else confetti(45);
+    setTimeout(function(){ profile(i+1); }, 420);
   }); });
 }
 
@@ -2459,7 +2461,7 @@ function board(justDone){
       '<div class="dname">' + esc((idea() && d.ideaTitle) || d.title) + '</div><div class="dsub">' + esc(domName(d)) + '</div>' + (done && d.found ? '<div class="dfound">' + esc(foundOf(d)) + '</div>' : '') + '</button>';
   });
   html += '</div>';
-  html += '</section>';
+  html += '<button class="again" id="restart">להתחיל מההתחלה</button></section>';
   h(html);
   $$(".doorbtn").forEach(function(b){ b.addEventListener("click", function(){
     var d = G.doors[+b.dataset.i];
@@ -2469,6 +2471,7 @@ function board(justDone){
     setTimeout(function(){ room(d, 0, []); }, 650);
   }); });
   var ts = $("#toSecret"); if (ts) ts.addEventListener("click", openSecret);
+  $("#restart").addEventListener("click", function(){ if (!confirm("להתחיל מההתחלה? מה שעניתם עד עכשיו יימחק מהמכשיר הזה.")) return; S = {profile:{},results:{}}; save(); intro(); });
   var rs = $("#resume"); if (rs) rs.addEventListener("click", function(){ var c = S.cur; draft = c.draft || {}; room(cur, c.idx, (c.acc || []).slice(0, c.idx)); });
 
 }
@@ -2581,6 +2584,9 @@ function feedback(stage, v, r, next, last){
   ".mv-chip{font:inherit;font-size:16px;line-height:1.5;text-align:start;padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:var(--smoke);color:var(--text);cursor:pointer;transition:transform .12s ease,border-color .12s ease}" +
   ".mv-chip:active{transform:scale(.98)}.mv-chip.on{border-color:var(--g2);background:rgba(201,151,74,.16)}.mv-chip.dim{opacity:.4}" +
   ".opt:active{transform:scale(.98)}" +
+  "@keyframes optIn{from{opacity:0;transform:translateY(12px)}}" +
+  ".room .opts .opt{animation:optIn .38s ease backwards}" +
+  ".room .opts .opt:nth-child(2){animation-delay:.07s}.room .opts .opt:nth-child(3){animation-delay:.14s}.room .opts .opt:nth-child(4){animation-delay:.21s}.room .opts .opt:nth-child(5){animation-delay:.28s}.room .opts .opt:nth-child(6){animation-delay:.35s}" +
   "body::before,body::after,.overlay,.balloons,.clock .t{top:0;right:0;bottom:0;left:0}" +
   ".minidoors i::before,.minidoors b{top:3px;right:3px;bottom:3px;left:3px}" +
   ".frame .light,.leaf{top:7px;right:7px;bottom:7px;left:7px}" +
