@@ -1,9 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "../../app/js/client-model.js";
+import "../../app/js/plan-model.js";
+import "../../app/js/client-view.js";
 
 const CM = globalThis.ClientModel;
 const clone = (x) => JSON.parse(JSON.stringify(x));
+// The level words exactly as the publisher writes them (client-view.js LEVEL, without the empty first entry).
+const ClientViewLevels = () => globalThis.ClientView.LEVEL.slice(1);
 
 // Small invented plan (a team ladder): stage a has recs 1–2, stage b has rec 3, stages c/d are empty.
 function teamView() {
@@ -214,22 +218,18 @@ test("domainColor is stable per domain and falls back for general recs", () => {
   assert.equal(CM.domainColor(v, null), CM.DOMAIN_FALLBACK);
 });
 
-test("moreSections: ideas by domain, waiting domains, dilemmas, notes; empty ones left out", () => {
+test("ideaGroups: by domain, else כללי; a view without ideas gives none", () => {
   const v = teamView();
   v.ideas = [
     { id: "i1", title: "אתר חדש", why: "כדי להיראות", returnWhen: "אחרי החגים", domainId: "marketing" },
     { id: "i2", title: "קרן חירום", why: "", returnWhen: "", domainId: null },
   ];
-  v.dilemmas = [{ id: "d1", q: "לגייס עובד?", needed: "מספרים", returnWhen: "בעוד חודש", status: "open", decision: "" }];
-  const s = CM.moreSections(v);
-  assert.deepEqual(s.ideas.map((g) => g.title), ["שיווק ולקוחות", "כללי"]);
-  assert.equal(s.ideas[0].items[0].returnWhen, "אחרי החגים");
-  assert.deepEqual(s.waiting.map((d) => d.id), ["marketing"]);
-  assert.equal(s.dilemmas.length, 1);
-  assert.deepEqual(s.notes, []);
-  assert.equal(CM.moreEmpty(s), false);
-  const e = teamView(); e.domains.forEach((d) => { d.active = true; });
-  assert.equal(CM.moreEmpty(CM.moreSections(e)), true);
+  const g = CM.ideaGroups(v);
+  assert.deepEqual(g.map((x) => x.title), ["שיווק ולקוחות", "כללי"]);
+  assert.equal(g[0].items[0].returnWhen, "אחרי החגים");
+  assert.deepEqual(CM.ideaGroups(teamView()), []);
+  assert.deepEqual(CM.ideaGroups({}), []); // stored before ideas were sent
+  assert.deepEqual(CM.ideaGroups(null), []);
 });
 
 test("stateClass maps state words to chip colors", () => {
@@ -443,7 +443,7 @@ test("measureFacts: the admin's measure box per kind; old views show what they h
   assert.deepEqual(CM.measureFacts(undefined), []);
 });
 
-test("moreSections: ideas by domain, then by journey step, then כללי; open dilemmas before decided ones", () => {
+test("ideaGroups: grouped as on the admin's screen – domain name, else journey step, else כללי; first seen first, כללי last", () => {
   const v = teamView();
   v.ideas = [
     { id: "i1", title: "קרן חירום", why: "", returnWhen: "", domainId: null, step: "", rule: "" },
@@ -451,16 +451,89 @@ test("moreSections: ideas by domain, then by journey step, then כללי; open d
     { id: "i3", title: "אתר חדש", why: "", returnWhen: "", domainId: "marketing", step: "איך פונים", rule: "קודם המלצות" },
     { id: "i4", title: "הצעה כתובה", why: "", returnWhen: "", domainId: "gone", step: "שיחת היכרות", rule: "" },
     { id: "i5", title: "ישן", why: "", returnWhen: "", domainId: null }, // stored before the change: no step key
+    null,
   ];
+  assert.deepEqual(CM.ideaGroups(v).map((g) => [g.title, g.items.map((i) => i.id)]),
+    [["שיחת היכרות", ["i2", "i4"]], ["שיווק ולקוחות", ["i3"]], ["כללי", ["i1", "i5"]]]);
+});
+
+test("dilemmaSplit: open ones and decided ones, in their order; the view is untouched", () => {
+  const v = teamView();
   v.dilemmas = [
     { id: "d1", q: "א", status: "decided", decision: "כן" }, { id: "d2", q: "ב", status: "open" },
-    { id: "d3", q: "ג", status: "decided" }, { id: "d4", q: "ד" },
+    { id: "d3", q: "ג", status: "decided" }, { id: "d4", q: "ד" }, null,
   ];
-  const s = CM.moreSections(v);
-  assert.deepEqual(s.ideas.map((g) => [g.title, g.items.map((i) => i.id)]),
-    [["שיווק ולקוחות", ["i3"]], ["שיחת היכרות", ["i2", "i4"]], ["כללי", ["i1", "i5"]]]);
-  assert.deepEqual(s.dilemmas.map((d) => d.id), ["d2", "d4", "d1", "d3"]);
-  assert.deepEqual(v.dilemmas.map((d) => d.id), ["d1", "d2", "d3", "d4"]); // the view itself is untouched
+  const s = CM.dilemmaSplit(v);
+  assert.deepEqual(s.open.map((d) => d.id), ["d2", "d4"]);
+  assert.deepEqual(s.decided.map((d) => d.id), ["d1", "d3"]);
+  assert.equal(v.dilemmas.length, 5);
+  assert.deepEqual(CM.dilemmaSplit({}), { open: [], decided: [] });
+  assert.deepEqual(CM.dilemmaSplit(null), { open: [], decided: [] });
+});
+
+test("tabs: the admin's order without פתקים; old and unknown addresses land on a tab", () => {
+  assert.deepEqual(CM.TABS.map((t) => t[0]), ["map", "journey", "vision", "plan", "week", "dilemmas", "docs"]);
+  assert.deepEqual(CM.TABS.map((t) => t[1]), ["מפת העסק", "מסע הלקוח", "חזון ומטרות", "התוכנית", "השבוע", "דילמות", "מסמכים"]);
+  for (const [id] of CM.TABS) { assert.equal(CM.tabId(id), id); assert.equal(CM.tabId("#" + id), id); }
+  assert.equal(CM.tabId("#meet"), "docs");
+  assert.equal(CM.tabId("more"), "map");
+  assert.equal(CM.tabId("notes"), "map"); // the admin's notes tab does not exist here
+  assert.equal(CM.tabId(""), "map");
+  assert.equal(CM.tabId("#"), "map");
+  assert.equal(CM.tabId(undefined), "map");
+  assert.equal(CM.tabId("constructor"), "map");
+});
+
+test("levelRing: the ring's fill and colour come from the level word, as the admin's come from the score", () => {
+  const words = ClientViewLevels();
+  assert.deepEqual(words.map((w) => CM.levelRing(w).fill), [0.2, 0.4, 0.6, 0.8, 1]);
+  assert.deepEqual(words.map((w) => CM.levelRing(w).tone), ["low", "low", "mid", "high", "high"]); // map.html scoreColor: 1–2, 3, 4–5
+  assert.deepEqual(words.map((w) => CM.levelRing(w).long), [true, false, false, false, true]);
+  assert.equal(CM.levelRing(" חלש ").word, "חלש");
+  assert.deepEqual(CM.levelRing(""), { word: "—", fill: 0, tone: "unk", long: false });
+  assert.deepEqual(CM.levelRing(undefined), { word: "—", fill: 0, tone: "unk", long: false });
+  assert.deepEqual(CM.levelRing("משהו אחר"), { word: "משהו אחר", fill: 0, tone: "unk", long: true });
+  assert.ok(!("score" in CM.levelRing("חלש"))); // the number itself is never handed to the screen
+});
+
+test("planLayout without a ladder: active domains with their recommendations, the rest as general, meeting tasks apart", () => {
+  const v = teamView(); v.ladder = [];
+  v.recs.push({ id: "r4", num: 4, title: "פרסום", stage: null, domainId: "marketing", why: "", tasks: [] }); // a domain that is not active
+  const m = CM.mergeMeetingTasks(v, [{ id: "m1", item_id: "it1", what: "להביא דוח", due: null, position: 0 }], [{ id: "it1", item_date: "2026-12-01" }]);
+  const L = CM.planLayout(m);
+  assert.equal(L.hasLadder, false);
+  assert.deepEqual(L.stages, []);
+  assert.deepEqual(L.domains.map((g) => [g.domain.id, g.recs.map((r) => r.id)]), [["money", ["r1", "r2"]]]);
+  assert.deepEqual(L.general.map((r) => r.id), ["r3", "r4"]);
+  assert.deepEqual(L.meetings.map((r) => r.id), [CM.MEETINGS_REC]);
+});
+
+test("planLayout with a ladder: recommendations by stage (empty stages left out), then the ones without a stage", () => {
+  const v = teamView();
+  v.recs.push({ id: "r4", num: 4, title: "פרסום", stage: null, domainId: "marketing", why: "", tasks: [] });
+  v.recs.push({ id: "r5", num: 5, title: "ישן", stage: "zz", domainId: null, why: "", tasks: [] }); // a stage that is no longer on the ladder
+  const L = CM.planLayout(v);
+  assert.equal(L.hasLadder, true);
+  assert.deepEqual(L.stages.map((g) => [g.title, g.recs.map((r) => r.id)]),
+    [["שלב א · לשמור על מה שעובד", ["r1", "r2"]], ["שלב ב · לכתוב ולהעביר תפעול בסיסי", ["r3"]], ["בלי שלב", ["r4", "r5"]]]);
+  assert.deepEqual(L.domains.map((g) => [g.domain.id, g.recs.length]), [["money", 2]]);
+  assert.deepEqual(L.general, []);
+  assert.deepEqual(L.meetings, []);
+});
+
+test("planLayout tolerates a stored view that lacks keys", () => {
+  for (const v of [null, {}, { recs: [{ id: "r", tasks: [] }] }]) {
+    const L = CM.planLayout(v);
+    assert.equal(L.hasLadder, false);
+    assert.deepEqual(L.domains, []);
+    assert.deepEqual(L.stages, []);
+    assert.equal(L.general.length, v && v.recs ? 1 : 0);
+  }
+});
+
+test("taskOptions: a task from a meeting has no recommendation number in its label", () => {
+  const v = CM.mergeMeetingTasks(teamView(), [{ id: "m1", item_id: "it1", what: "להביא דוח", due: null, position: 0 }], [{ id: "it1", item_date: "2026-12-01" }]);
+  assert.equal(CM.taskOptions(v).find((o) => o.id === "m1").label, "להביא דוח");
 });
 
 test("recapList: recaps with something to show; a view without recaps gives none", () => {

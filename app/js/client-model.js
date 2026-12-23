@@ -189,7 +189,7 @@
 
   // The contact form's "לגבי משימה" choices: every task in path order, labelled with its recommendation number.
   function taskOptions(view) {
-    return allTasks(view).map(({ r, t }) => ({ id: t.id, label: r.num + ". " + txt(t.what) }));
+    return allTasks(view).map(({ r, t }) => ({ id: t.id, label: (r.num != null ? r.num + ". " : "") + txt(t.what) }));
   }
 
   // Supabase sends "Token has expired or is invalid" (code otp_expired) for a wrong code too, so "invalid" wins.
@@ -273,24 +273,70 @@
     return groups;
   }
 
-  // "מה עוד עלה": everything from the diagnosis that is not handled now. Read-only.
-  // Ideas are grouped as in the admin's ideas bank: by domain, else by the journey step, else "כללי" (last).
-  function moreSections(view) {
-    const v = view || {};
-    const ideas = [];
-    (v.ideas || []).forEach((it) => {
-      const dn = domainName(v, it.domainId), title = dn || txt(it.step) || "כללי";
-      let g = ideas.find((x) => x.title === title);
-      if (!g) { g = { title, rank: dn ? 0 : title === "כללי" ? 2 : 1, items: [] }; ideas.push(g); }
+  /* ---------- the client screen laid out like the admin's map ---------- */
+  const arr = (x) => (Array.isArray(x) ? x : []);
+
+  // The tabs, in the admin's order (without "פתקים"; "השבוע" and "מסמכים" are the client's own).
+  const TABS = [["map", "מפת העסק"], ["journey", "מסע הלקוח"], ["vision", "חזון ומטרות"], ["plan", "התוכנית"],
+    ["week", "השבוע"], ["dilemmas", "דילמות"], ["docs", "מסמכים"]];
+  const OLD_TABS = { meet: "docs", more: "map" }; // addresses saved before the change
+  // A tab id from an address (#plan) or from a stored value; anything unknown opens the map.
+  function tabId(x) {
+    const t = txt(String(x == null ? "" : x)).replace(/^#/, "");
+    if (TABS.some(([id]) => id === t)) return t;
+    return Object.prototype.hasOwnProperty.call(OLD_TABS, t) ? OLD_TABS[t] : "map";
+  }
+
+  // The ring of a domain card: the admin draws it from the score (1–5); the client gets only the level word,
+  // so the fill and the colour are worked back from the word. An unknown word gives an empty grey ring.
+  const LEVEL_WORDS = ["כמעט לא קיים", "חלש", "חלקי", "עובד", "חזק ומסודר"];
+  function levelRing(level) {
+    const word = txt(level), i = LEVEL_WORDS.indexOf(word);
+    if (i < 0) return { word: word || "—", fill: 0, tone: "unk", long: word.length > 5 };
+    return { word, fill: (i + 1) / 5, tone: i < 2 ? "low" : i === 2 ? "mid" : "high", long: word.length > 5 };
+  }
+
+  // The ideas bank, grouped as the admin's (plan-ui.js ideaGroups): by the domain's name, else by the journey step,
+  // else "כללי"; groups in the order they first appear, "כללי" last.
+  const GENERAL = "כללי";
+  function ideaGroups(view) {
+    const groups = [];
+    arr(view && view.ideas).filter((it) => it && typeof it === "object").forEach((it) => {
+      const title = domainName(view, it.domainId) || txt(it.step) || GENERAL;
+      let g = groups.find((x) => x.title === title);
+      if (!g) groups.push(g = { title, items: [] });
       g.items.push(it);
     });
-    ideas.sort((a, b) => a.rank - b.rank);
-    const dil = v.dilemmas || [];
+    return [...groups.filter((g) => g.title !== GENERAL), ...groups.filter((g) => g.title === GENERAL)];
+  }
+
+  // Dilemmas as on the admin's tab: the open ones, then the decided ones. The view itself is untouched.
+  function dilemmaSplit(view) {
+    const all = arr(view && view.dilemmas).filter((d) => d && typeof d === "object");
+    return { open: all.filter((d) => d.status !== "decided"), decided: all.filter((d) => d.status === "decided") };
+  }
+
+  // The plan tab in the admin's order (plan-ui.js viewPlan): the active domains, each with its recommendations;
+  // then the recommendations that belong to no active domain. With a ladder the recommendations are listed by
+  // stage instead (stages with nothing in them are left out), and the ones without a stage come last.
+  // Tasks that came up in meetings are a group of their own.
+  function planLayout(view) {
+    const all = recs(view), list = all.filter((r) => !r.meeting), ladder = arr(view && view.ladder);
+    const active = arr(view && view.domains).filter((d) => d && d.active);
+    const hasLadder = ladder.length > 0;
+    const stages = [];
+    if (hasLadder) {
+      ladder.forEach((st, i) => {
+        const rs = list.filter((r) => r.stage === st.id);
+        if (rs.length) stages.push({ id: st.id, title: "שלב " + (LETTERS[i] || "") + " · " + txt(st.name), recs: rs });
+      });
+      const none = list.filter((r) => !ladder.some((st) => st.id === r.stage));
+      if (none.length) stages.push({ id: null, title: "בלי שלב", recs: none });
+    }
     return {
-      ideas,
-      waiting: (v.domains || []).filter((d) => !d.active),
-      dilemmas: [...dil.filter((d) => d.status !== "decided"), ...dil.filter((d) => d.status === "decided")], // open ones first
-      notes: (v.notes || []).slice(),
+      meetings: all.filter((r) => r.meeting), hasLadder, stages,
+      domains: active.map((d) => ({ domain: d, recs: list.filter((r) => r.domainId === d.id) })),
+      general: hasLadder ? [] : list.filter((r) => !r.domainId || !active.some((d) => d.id === r.domainId)),
     };
   }
 
@@ -342,7 +388,6 @@
         tasks: (Array.isArray(r.tasks) ? r.tasks : []).filter((t) => t && txt(t.text)) }))
       .filter((r) => r.agreed || r.next || r.tasks.length);
   }
-  const moreEmpty = (s) => !s.ideas.length && !s.waiting.length && !s.dilemmas.length && !s.notes.length;
 
   const STATE_CLASS = { "עובד": "ok", "חלש": "weak", "חסר": "missing", "לא ידוע": "unknown" };
   const stateClass = (word) => STATE_CLASS[word] || "unknown";
@@ -381,7 +426,8 @@
     LETTERS, FEEDBACK, DOMAIN_FALLBACK,
     weekStart, mergeProgress, mergeClientTasks, recProgress, stageDone, closesStage, reasonFor, withLock, whenFree, stageInfo, currentStage,
     weekTasks, nextTask, dayOf, isViewOnly, taskOptions, firstName, authMessage, rpcMessage, feedbackFor,
-    domainColor, domainName, groupRecs, moreSections, moreEmpty, stateClass,
+    domainColor, domainName, groupRecs, stateClass,
+    TABS, tabId, levelRing, ideaGroups, dilemmaSplit, planLayout, KIND_WORD,
     summaryBlocks, sortItems, sharedDoc, monogram, mergeMeetingTasks, MEETINGS_REC,
     adminTag, dateText, taskDetails, measureFacts, recapList,
   };

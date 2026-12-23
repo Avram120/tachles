@@ -1,4 +1,6 @@
-// Client area screens. Pure DOM building: every piece of data goes in as a text node (never innerHTML).
+// Client area screens, laid out like the admin's map (map.html + plan-ui.js): the same top bar, tabs, boxes and
+// cards, with text where the admin has fields. The look comes from css/client-map.css (the admin's rules under .cm).
+// Pure DOM building: every piece of data goes in as a text node (never innerHTML).
 // render(root, S, A): S = page state (see client.js), A = actions.
 const CM = globalThis.ClientModel;
 
@@ -19,48 +21,100 @@ export function h(tag, attrs, ...kids) {
   return el;
 }
 
-const TABS = [["map", "המפה"], ["plan", "התוכנית"], ["week", "השבוע"], ["meet", "מסמכים"], ["more", "מה עוד עלה"]];
 const STATUS = [["done", "בוצע"], ["doing", "בעבודה"], ["postponed", "נדחה"], ["not_relevant", "לא רלוונטי לי"]];
 const STATUS_WORD = { done: "בוצע", doing: "בעבודה", postponed: "נדחה", not_relevant: "לא רלוונטי לי" };
 const ddmm = (s) => { const [y, m, d] = s.split("-"); return +d + "." + +m; };
 const plusDays = (s, n) => { const [y, m, d] = s.split("-").map(Number); const x = new Date(y, m - 1, d + n); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+// A stored view may be older than the code: every list is read through arr(), every text through txt().
+const arr = (x) => (Array.isArray(x) ? x : []);
+const txt = (x) => (typeof x === "string" ? x.trim() : typeof x === "number" ? String(x) : "");
+const BODY = { map: mapTab, journey: journeyTab, vision: visionTab, plan: planTab, week: weekTab, dilemmas: dilemmasTab, docs: docsTab };
+let lastTab = null; // the tab drawn last, to know when the tab row has to bring the chosen tab into sight
 
 export function render(root, S, A) {
-  const stage = CM.currentStage(S.view, S.progress);
-  const day = S.biz.track === "diagnosis" ? CM.dayOf(S.biz, new Date()) : null;
-  const bizName = S.view.client.business || S.biz.business || S.biz.name;
-  const body = { map: mapTab, plan: planTab, week: weekTab, meet: meetTab, more: moreTab }[S.tab] || mapTab;
-  root.replaceChildren(...[
-    h("header", { class: "ca-top" },
-      // The client's side: their logo (or two letters until there is one) and the business name.
-      h("div", { class: "ca-brand" },
-        S.logoUrl ? h("img", { class: "ca-logo", src: S.logoUrl, alt: "",
-          onload: (e) => { const i = e.target; if (Math.abs(i.naturalWidth - i.naturalHeight) <= 0.1 * Math.max(i.naturalWidth, i.naturalHeight)) i.classList.add("sq"); } }) : h("span", { class: "ca-mono", "aria-hidden": "true" }, CM.monogram(bizName)),
-        h("div", { class: "ca-biz" }, h("strong", null, bizName),
-          day && day <= 90 ? h("span", { class: "ca-day" }, "יום " + day + " מתוך 90") : null)),
-      h("div", { class: "ca-side" },
-        h("div", { class: "ca-links" },
-          S.many ? h("button", { class: "link", type: "button", onclick: A.switchBiz }, "החלף עסק") : null,
-          h("a", { class: "link", href: "/privacy.html", target: "_blank", rel: "noopener" }, "פרטיות"),
-          h("button", { class: "link", type: "button", onclick: A.signOut }, "יציאה")),
-        h("img", { class: "ca-tk", src: "logo.png", alt: "תכל'ס" }))),
+  const v = S.view = S.view || {};
+  if (!(S.open instanceof Set)) S.open = new Set();
+  const tab = CM.tabId(S.tab);
+  const redraw = () => render(root, S, A);
+  S.redraw = redraw; // screen-only changes (a domain opened, a box folded) draw again without going through an action
+  if (tab !== "map") S.domain = null;
+  const stage = CM.currentStage(v, S.progress);
+  const biz = S.biz || {}, who = v.client && typeof v.client === "object" ? v.client : {};
+  const day = biz.track === "diagnosis" ? CM.dayOf(biz, new Date()) : null;
+  const bizName = txt(who.business) || txt(biz.business) || txt(biz.name) || txt(who.name);
+  const person = txt(who.name) || txt(biz.name);
+  const sub = [person && person !== bizName ? person : "", day && day <= 90 ? "יום " + day + " מתוך 90" : ""].filter(Boolean).join(" · ");
+  const oldTabs = root.querySelector(".cm .tabs"), keep = oldTabs ? oldTabs.scrollLeft : null;
+  const go = (id) => { S.domain = null; A.go(id); };
+  const tabs = h("nav", { class: "tabs", "aria-label": "לשוניות" },
+    CM.TABS.map(([id, name]) => h("button", { type: "button", class: "tab" + (tab === id ? " on" : ""), "aria-current": tab === id ? "page" : null, onclick: () => go(id) }, name)));
+  const top = h("header", { class: "top" },
+    h("img", { class: "tk", src: "logo.png", alt: "תכל'ס" }),
+    // The client's side: their logo (or two letters until there is one) and the business name.
+    S.logoUrl ? h("img", { class: "ca-logo", src: S.logoUrl, alt: "",
+      onload: (e) => { const i = e.target; if (Math.abs(i.naturalWidth - i.naturalHeight) <= 0.1 * Math.max(i.naturalWidth, i.naturalHeight)) i.classList.add("sq"); } })
+      : h("span", { class: "ca-mono", "aria-hidden": "true" }, CM.monogram(bizName)),
+    h("div", { class: "client" }, h("span", null, bizName), sub ? h("small", null, sub) : null),
+    tabs,
+    h("div", { class: "spacer" }),
+    h("div", { class: "ca-links" },
+      S.many ? h("button", { class: "link", type: "button", onclick: A.switchBiz }, "החלף עסק") : null,
+      h("a", { class: "link", href: "/privacy.html", target: "_blank", rel: "noopener" }, "פרטיות"),
+      h("button", { class: "link", type: "button", onclick: A.signOut }, "יציאה")));
+  const wrap = h("div", { class: "cm" },
+    top,
     stage ? h("div", { class: "ca-here" },
-      h("ol", { class: "ca-steps", "aria-hidden": "true" }, S.view.ladder.map((st, i) =>
-        h("li", { class: st.id === stage.id ? "here" : CM.stageDone(S.view, S.progress, st.id) ? "done" : "" }, CM.LETTERS[i]))),
+      h("ol", { class: "ca-steps", "aria-hidden": "true" }, arr(v.ladder).map((st, i) =>
+        h("li", { class: st.id === stage.id ? "here" : CM.stageDone(v, S.progress, st.id) ? "done" : "" }, CM.LETTERS[i]))),
       h("span", null, "אתה כאן: שלב " + stage.letter + " – " + stage.name)) : null,
     S.viewOnly ? h("div", { class: "ca-banner" }, "התוכנית פתוחה לצפייה. רוצה להמשיך יחד? ",
       h("button", { class: "link", type: "button", onclick: () => A.openContact(null) }, CM.FEEDBACK.contactTitle)) : null,
-    h("main", { class: "ca-main" + (S.tab === "plan" ? " ca-wide" : "") }, body(S, A)),
-    h("nav", { class: "ca-tabs", "aria-label": "לשוניות" },
-      TABS.map(([id, name]) => h("button", { type: "button", class: S.tab === id ? "on" : "", "aria-current": S.tab === id ? "page" : null, onclick: () => A.go(id) }, name))),
+    h("main", { class: "cm-main" }, BODY[tab](S, A)),
     S.stageCard ? h("div", { class: "ca-overlay", role: "dialog", "aria-modal": "true" },
       h("div", { class: "ca-stagecard" }, h("p", null, CM.feedbackFor("stageDone", S.stageCard)),
         h("button", { class: "btn", type: "button", id: "ca-stage-ok", onclick: A.closeStageCard }, "המשך"))) : null,
     S.contact ? contactDialog(S, A) : null,
-    S.docOpen ? docView(S, A) : null,
-  ].filter(Boolean));
+    S.docOpen ? docView(S, A) : null);
+  root.replaceChildren(wrap);
+  // The bar stays at the top of the screen; what sticks under it (the "choosing tasks" bar) needs its height.
+  wrap.style.setProperty("--cm-top", top.offsetHeight + "px");
+  // On a narrow screen the tab row scrolls sideways: keep it where it was, and bring a newly chosen tab into sight.
+  if (keep != null) tabs.scrollLeft = keep;
+  if (tab !== lastTab) {
+    lastTab = tab;
+    const on = tabs.querySelector(".on");
+    if (on && tabs.scrollWidth > tabs.clientWidth && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" });
+  }
   // Move focus into the stage-complete dialog once, when it first appears.
   if (S.stageCard && !S.stageCard.focused) { S.stageCard.focused = true; queueMicrotask(() => { const b = document.getElementById("ca-stage-ok"); if (b) b.focus(); }); }
+}
+
+/* ---------- shared pieces ---------- */
+// Where the admin has a field, the client reads the text in the same white frame.
+function ro(text, cls) {
+  const t = txt(text);
+  return h("div", { class: "ro" + (cls ? " " + cls : "") + (t ? "" : " none") }, t || "—");
+}
+const q = (label, text) => h("div", { class: "q" }, h("div", { class: "lbl" }, label), ro(text));
+// A box that folds (the admin's <details>). It is open unless the client closed it, and stays as they left it.
+function fold(S, key, cls, summary, ...kids) {
+  const k = "closed:" + key;
+  return h("details", { class: cls, open: !S.open.has(k), ontoggle: (e) => { if (e.target.open) S.open.delete(k); else S.open.add(k); } },
+    h("summary", null, summary), ...kids);
+}
+
+// The ring of a domain, as on the admin's map, with the level word in the middle instead of the score.
+// The drawing holds no data: only the numbers worked out here.
+const SVG = "http://www.w3.org/2000/svg";
+function ring(level) {
+  const R = CM.levelRing(level), r = 32, c = 2 * Math.PI * r;
+  const circle = (attrs) => { const el = document.createElementNS(SVG, "circle"); for (const [k, val] of Object.entries(attrs)) el.setAttribute(k, String(val)); return el; };
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("width", "78"); svg.setAttribute("height", "78"); svg.setAttribute("aria-hidden", "true");
+  svg.append(circle({ cx: 39, cy: 39, r, fill: "none", stroke: "#EFE6D4", "stroke-width": 8 }));
+  if (R.fill > 0) svg.append(circle({ cx: 39, cy: 39, r, fill: "none", class: "tone-" + R.tone, "stroke-width": 8, "stroke-linecap": "round",
+    "stroke-dasharray": (c * R.fill).toFixed(2) + " " + c.toFixed(2) }));
+  return h("div", { class: "ring" }, svg, h("b", { class: "tone-" + R.tone + (R.long ? " long" : "") }, R.word));
 }
 
 /* ---------- מוזמן לפנות אלינו: the in-system contact form (goes to Avraham's email, never to WhatsApp) ---------- */
@@ -87,121 +141,180 @@ function contactDialog(S, A) {
         h("a", { href: "/privacy.html", target: "_blank", rel: "noopener" }, "מדיניות הפרטיות"))));
 }
 
-/* ---------- המפה ---------- */
+/* ---------- מפת העסק ---------- */
 function mapTab(S, A) {
-  const week = CM.weekTasks(S.view, S.progress, new Date());
-  const active = S.view.domains.filter((d) => d.active), waiting = S.view.domains.filter((d) => !d.active);
-  return [
-    h("section", { class: "ca-strip" },
-      h("div", { class: "ca-strip-head" }, h("h2", null, "השבוע שלך"),
-        week.length ? h("button", { class: "link", type: "button", onclick: () => A.go("week") }, "לכל השבוע") : null),
-      week.length
-        ? h("ul", { class: "ca-mini" }, week.slice(0, 3).map((w) => h("li", { class: w.status === "done" ? "done" : "" },
-            h("button", { type: "button", class: "ca-tick", disabled: S.viewOnly || S.busy.has(w.taskId), "aria-pressed": w.status === "done" ? "true" : "false",
-              "aria-label": w.status === "done" ? "בוצע – לבטל" : "סמן שבוצע", onclick: () => A.setStatus(w.taskId, "done") }, w.status === "done" ? "✓" : ""),
-            h("span", null, w.what))))
-        : h("p", { class: "ca-muted" }, "עוד לא בחרת משימות לשבוע הזה. ",
-            S.viewOnly ? null : h("button", { class: "link", type: "button", onclick: A.startPick }, "בחר משימות"))),
-    active.length ? h("h2", null, "עובדים על זה עכשיו") : null,
-    active.map((d) => domainCard(S, d)),
-    waiting.length ? h("h2", null, "מחכה לתורו") : null,
-    waiting.map((d) => domainCard(S, d)),
-    journeySection(S),
-  ];
+  const domains = arr(S.view.domains).filter((d) => d && d.id);
+  const open = S.domain ? domains.find((d) => d.id === S.domain) : null;
+  if (open) return domainPage(S, open);
+  const show = (id) => { S.domain = id; S.redraw(); window.scrollTo(0, 0); };
+  return h("section", null,
+    h("h1", null, "מפת העסק"),
+    h("p", { class: "lead" }, "התמונה של העסק, תחום אחר תחום. לחיצה על תחום פותחת אותו."),
+    domains.length ? h("div", { class: "grid" }, domains.map((d) =>
+      h("div", { class: "card", role: "button", tabindex: "0", onclick: () => show(d.id),
+        onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(d.id); } } },
+        ring(d.level),
+        h("div", { class: "ctext" }, h("h3", null, d.name), h("p", null, txt(d.line) || "—"),
+          d.active ? h("span", { class: "rtag" }, "עובדים על זה עכשיו") : null))))
+      : h("p", { class: "note" }, "המפה עוד לא פורסמה."),
+    domains.length ? h("div", { class: "legend" },
+      h("span", null, h("i", { style: "background:var(--low)" }), "דורש תשומת לב"),
+      h("span", null, h("i", { style: "background:var(--mid)" }), "חלקי"),
+      h("span", null, h("i", { style: "background:var(--high)" }), "עובד")) : null);
 }
 
-function domainCard(S, d) {
-  return h("article", { class: "ca-card ca-domain", style: "--dc:" + CM.domainColor(S.view, d.id) },
-    h("div", { class: "ca-card-head" }, h("h3", null, d.name), d.level ? h("span", { class: "chip" }, d.level) : null),
-    d.line ? h("p", null, d.line) : null,
-    d.stages.length ? h("ul", { class: "ca-states" }, d.stages.map((st) =>
-      h("li", { class: "ca-st " + CM.stateClass(st.state) }, st.name, h("b", null, st.state)))) : null,
-    domainMore(S, d));
+// One domain, as the admin's domain page: the ring and the name, the headline, the stages with their state,
+// what is already known, and the blockers and resources of the domain.
+function domainPage(S, d) {
+  const stages = arr(d.stages).filter((st) => st && txt(st.name));
+  const known = arr(d.known).map(txt).filter(Boolean);
+  const free = (text) => (txt(text) ? h("p", { class: "ca-pre" }, txt(text)) : h("p", { class: "note" }, "—"));
+  return h("section", null,
+    h("button", { class: "back", type: "button", onclick: () => { S.domain = null; S.redraw(); window.scrollTo(0, 0); } }, "→ חזרה למפה"),
+    h("div", { class: "dhead" }, ring(d.level), h("h2", null, d.name),
+      d.active ? h("span", { class: "rtag" }, "עובדים על זה עכשיו") : null),
+    txt(d.line) ? h("div", { class: "line-edit" }, txt(d.line)) : null,
+    stages.length ? h("h3", { style: "margin-bottom:8px" }, ["money", "team", "owner"].includes(d.id) ? "בדיקות" : "התהליך") : null,
+    stages.length ? h("div", { class: "flow" }, stages.map((st) =>
+      h("div", { class: "stage st-" + CM.stateClass(st.state) }, h("b", null, st.name), h("small", null, txt(st.state) || "לא ידוע")))) : null,
+    h("div", { class: "cols" },
+      h("div", { class: "box" }, h("h3", null, "מה כבר ידוע"),
+        known.length ? h("ul", { class: "known" }, known.map((k) => h("li", null, k))) : h("p", { class: "note" }, "—")),
+      h("div", { class: "box" },
+        h("h3", null, "חסמים בתחום"), free(d.blockers),
+        h("div", { style: "margin-top:16px" }, h("h3", null, "משאבים בתחום"), free(d.resources)))));
 }
 
-// "מה כבר ידוע", "חסמים בתחום", "משאבים בתחום": folded under the card, and it stays as the client left it.
-function domainMore(S, d) {
-  const known = Array.isArray(d.known) ? d.known.filter(Boolean) : [];
-  const parts = [
-    known.length ? ["מה כבר ידוע", h("ul", { class: "ca-bullets" }, known.map((k) => h("li", null, k)))] : null,
-    d.blockers ? ["חסמים בתחום", h("p", { class: "ca-pre" }, d.blockers)] : null,
-    d.resources ? ["משאבים בתחום", h("p", { class: "ca-pre" }, d.resources)] : null,
-  ].filter(Boolean);
-  if (!parts.length) return null;
-  const key = "dom:" + d.id;
-  return h("details", { class: "ca-fold", open: S.open.has(key), ontoggle: (e) => { if (e.target.open) S.open.add(key); else S.open.delete(key); } },
-    h("summary", null, parts.map((x) => x[0]).join(" · ")),
-    parts.map(([label, body]) => [h("h4", null, label), body]));
+/* ---------- מסע הלקוח ---------- */
+function journeyTab(S) {
+  const js = arr(S.view.journey).filter((j) => j && arr(j.steps).length);
+  return h("section", null,
+    h("h1", null, "מסע הלקוח"),
+    h("p", { class: "note jtop" }, "הדרך שלקוח עובר אצלך, צעד אחרי צעד, ומה המצב בכל צעד."),
+    js.length ? h("div", { class: "jgrid" }, js.map((j) => h("div", { class: "box jcard" },
+      h("h3", null, j.name),
+      arr(j.steps).filter(Boolean).map((st) => h("div", { class: "jstep" },
+        h("div", { class: "jhead" }, h("b", null, st.name), h("span", { class: "jchip st-" + CM.stateClass(st.state) }, txt(st.state) || "לא ידוע")),
+        txt(st.note) ? ro(st.note, "sm") : null)))))
+      : h("p", { class: "note" }, "מסע הלקוח עוד לא מולא."));
 }
 
-function journeySection(S) {
-  const js = (S.view.journey || []).filter((j) => j.steps && j.steps.length);
-  if (!js.length) return null;
-  return h("section", { class: "ca-journey" }, h("h2", null, "מסע הלקוח"),
-    js.map((j) => h("article", { class: "ca-card" }, j.name ? h("h3", null, j.name) : null,
-      h("ol", { class: "ca-steps" }, j.steps.map((st) => h("li", null,
-        h("span", { class: "ca-st " + CM.stateClass(st.state) }, st.name, h("b", null, st.state)),
-        st.note ? h("small", null, st.note) : null))))));
+/* ---------- חזון ומטרות ---------- */
+function visionTab(S) {
+  const v = S.view;
+  return h("section", null,
+    h("h1", null, "חזון, מטרות ויעדים"),
+    h("p", { class: "lead" }, "לאן העסק הולך: החזון, המטרה הגדולה, ומה צריך לקרות ב-90 הימים הקרובים."),
+    h("div", { class: "vgrid one" },
+      h("div", { class: "box big" },
+        q("החזון – איזה עסק, באיזה תחום, למי", v.vision),
+        q("מטרה גדולה (מספר + זמן)", v.bigGoal),
+        q("מטרת 90 יום (תוצאה מדידה)", v.goal90))));
 }
 
 /* ---------- התוכנית ---------- */
 function planTab(S, A) {
-  const v = S.view, stage = CM.currentStage(v, S.progress), next = CM.nextTask(v, S.progress);
-  const goals = [["החזון", v.vision], ["המטרה הגדולה", v.bigGoal], ["היעד ל-90 יום", v.goal90]].filter((x) => x[1]);
-  const activeDomains = v.domains.filter((d) => d.active);
-  return [
+  const v = S.view, L = CM.planLayout(v), next = CM.nextTask(v, S.progress);
+  const stage = CM.currentStage(v, S.progress), ladder = arr(v.ladder);
+  const domains = arr(v.domains).filter((d) => d && d.id);
+  const cards = (list) => h("div", { class: "recs" }, list.map((r) => recCard(S, A, r, next)));
+  return h("section", null,
+    h("h1", null, "התוכנית"),
     S.pick ? h("div", { class: "ca-pickbar" }, h("span", null, "בוחרים משימות לשבוע הזה · נבחרו " + CM.weekTasks(v, S.progress, new Date()).length),
       h("button", { class: "btn", type: "button", onclick: A.endPick }, "סיימתי")) : null,
     v.pdf ? h("button", { class: "ca-doc", type: "button", onclick: A.openPdf }, "המסמך שלי (PDF)") : null,
-    goals.length ? h("section", { class: "ca-goals" }, goals.map(([k, t]) => h("p", null, h("b", null, k + ": "), t))) : null,
-    // Order (controller ruling 19.11): goals → active domains → ladder → recs. The domain map lives in "המפה" only.
-    activeDomains.length ? h("section", null, h("h2", null, "על מה עובדים"),
-      activeDomains.map((d) => h("article", { class: "ca-card ca-domain", style: "--dc:" + CM.domainColor(v, d.id) },
-        h("h3", null, d.name), d.goal ? h("p", null, d.goal) : null,
-        facts(CM.measureFacts(d)),
-        milestones(d)))) : null,
-    v.ladder.length ? h("ol", { class: "ca-ladder" }, v.ladder.map((st, i) => {
-      const done = CM.stageDone(v, S.progress, st.id), here = stage && stage.id === st.id;
-      return h("li", { class: (here ? "here " : "") + (done ? "done" : "") },
-        h("b", null, CM.LETTERS[i]), h("span", null, st.name),
-        here ? h("em", null, "אתה כאן") : done ? h("em", null, "✓ הושלם") : null);
-    })) : null,
-    CM.groupRecs(v).map((g) => h("section", { class: "ca-group" }, h("h2", null, g.title),
-      g.recs.map((r) => recCard(S, A, r, next)))),
-  ];
+    h("div", { class: "box phead" }, q("חזון", v.vision), q("מטרה גדולה", v.bigGoal), q("מטרת 90 יום", v.goal90)),
+    ladder.length ? h("div", { class: "box ladder", style: "margin-bottom:20px" }, h("h3", null, "סולם השלבים"),
+      h("div", { class: "lsteps" }, ladder.map((st, i) => {
+        const done = CM.stageDone(v, S.progress, st.id), here = stage && stage.id === st.id;
+        return h("div", { class: "lstep" + (here ? " here" : done ? " done" : "") }, h("b", null, CM.LETTERS[i]),
+          h("div", { class: "ro sm" }, st.name, here ? h("em", null, "אתה כאן") : done ? h("em", null, "✓ הושלם") : null));
+      }))) : null,
+    L.meetings.length ? h("div", { class: "box", style: "margin-bottom:20px" }, h("h3", null, "מהפגישות שלנו"), cards(L.meetings)) : null,
+    h("div", { class: "box", style: "margin-bottom:20px" }, h("h3", null, "תחומים פעילים"),
+      domains.length ? h("div", { class: "dpick" }, domains.map((d) => h("span", { class: d.active ? "on" : "" }, d.name))) : null,
+      L.domains.length ? L.domains.map((g) => domainBlock(S, A, g.domain, g.recs, L.hasLadder, next))
+        : h("p", { class: "note" }, "עוד לא נבחרו תחומים לעבודה.")),
+    L.hasLadder
+      ? (L.stages.length ? h("div", { class: "box", style: "margin-bottom:20px" }, h("h3", null, "המלצות לפי שלבים"),
+          L.stages.map((g) => h("div", { class: "sgrp" }, h("h4", null, g.title), cards(g.recs)))) : null)
+      : (L.general.length ? h("div", { class: "box", style: "margin-bottom:20px" }, h("h3", null, "המלצות כלליות"), cards(L.general)) : null),
+    ideasBox(S));
 }
 
-// Small muted "label: value" lines.
-function facts(list) {
-  return list.length ? h("p", { class: "ca-facts" }, list.map(([k, t]) => h("span", null, h("b", null, k + ": "), t))) : null;
-}
-function milestones(d) {
-  const ms = Array.isArray(d.milestones) ? d.milestones.filter((m) => m && m.title) : [];
-  if (!ms.length) return null;
-  return [h("h4", null, "אבני דרך"), h("ul", { class: "ca-ms" }, ms.map((m) => h("li", { class: m.done ? "done" : "" },
-    h("span", null, m.title), m.date ? h("small", null, CM.dateText(m.date)) : null, m.done ? h("small", null, "הושג") : null)))];
+// An active domain: its goal, how it is measured, its milestones, and (without a ladder) its recommendations.
+function domainBlock(S, A, d, recs, hasLadder, next) {
+  const kind = CM.KIND_WORD[d.kind] ? d.kind : "count"; // views stored before the change have no kind
+  const pair = (label, val) => (txt(val) ? [h("div", { class: "lbl" }, label), ro(val, "sm")] : null);
+  const fields = kind === "count" ? [pair("היום", d.start), pair("יעד", d.target), pair("מה סופרים", d.unit)]
+    : kind === "feel" ? [pair("השאלה", d.unit), pair("דירוג היום (1–10)", d.start)] : [];
+  const any = fields.some(Boolean);
+  const ms = arr(d.milestones).filter((m) => m && txt(m.title));
+  const p = d.progress && typeof d.progress === "object" ? d.progress : null;
+  return h("div", { class: "active-dom" }, h("h3", null, d.name),
+    h("div", { class: "cols", style: "gap:12px;margin:8px 0" },
+      q("מטרה", d.goal),
+      h("div", { class: "q" }, h("div", { class: "lbl" }, "איך מודדים"),
+        h("div", { class: "kinds" }, h("span", { class: "on" }, CM.KIND_WORD[kind])),
+        kind === "steps" ? h("p", { class: "note" }, "נמדד לפי אבני הדרך, ואם אין – לפי המשימות שבוצעו")
+          : any ? h("div", { class: "kfields" }, fields) : h("p", { class: "note" }, "עוד לא נקבע."))),
+    p && Number.isFinite(p.done) && p.total > 0
+      ? h("p", { class: "prog" }, "התקדמות: " + p.done + " מתוך " + p.total + (p.by === "milestones" ? " אבני דרך" : " משימות")) : null,
+    ms.length ? fold(S, "ms:" + d.id, "msbox", "אבני דרך (" + ms.length + ")",
+      ms.map((m, i) => h("div", { class: "ms" + (m.done ? " done" : "") }, h("span", null, "אבן דרך " + (i + 1)),
+        h("b", null, m.title), h("span", { class: "when" }, CM.dateText(m.date)), m.done ? h("span", { class: "rtag" }, "✓ הושג") : null))) : null,
+    hasLadder
+      ? h("p", { class: "note" }, recs.length ? recs.length + " המלצות בתחום – מסודרות לפי השלבים למטה" : "אין עדיין המלצות בתחום")
+      : recs.length ? h("div", { class: "recs" }, recs.map((r) => recCard(S, A, r, next))) : h("p", { class: "note" }, "אין עדיין המלצות בתחום"));
 }
 
+// A recommendation, laid out as the admin's card: the title, why (with the blocker, the resource and the rule),
+// the domain and the journey step, and the tasks table. A click on the title folds it.
 function recCard(S, A, r, next) {
   const open = S.pick || S.open.has(r.id);
   const p = CM.recProgress(r, S.progress);
-  const dn = CM.domainName(S.view, r.domainId);
+  const tasks = arr(r.tasks);
+  const stage = r.stage ? CM.stageInfo(S.view, r.stage) : null;
+  const meta = (label, val) => [h("div", { class: "lbl" }, label), h("span", { class: "rsel" }, val)];
   // Only the detail columns that have something in this recommendation are drawn, so the task text gets the room.
   const has = { firstStep: (t) => !!t.firstStep, pro: (t) => !!(t.pro && (t.pro.name || t.pro.field || t.pro.phone)), due: (t) => !!t.due && !t.meet };
   const cols = [["צעד ראשון", "firstStep", "minmax(0,2fr)"], ["למי פונים", "pro", "minmax(0,1.2fr)"], ["עד מתי", "due", "84px"]]
-    .filter((c) => r.tasks.some(has[c[1]]));
-  return h("article", { class: "ca-card ca-rec" + (open ? " open" : ""), style: "--dc:" + CM.domainColor(S.view, r.domainId) },
-    h("button", { class: "ca-rec-head", type: "button", "aria-expanded": open ? "true" : "false", onclick: () => A.toggleRec(r.id) },
-      r.meeting ? null : h("span", { class: "ca-num" }, r.num + "."),
-      h("span", { class: "ca-rec-title" }, r.title, dn ? h("small", null, dn) : null),
-      h("span", { class: "ca-prog" }, p.done + " מתוך " + p.total)),
-    open ? h("div", { class: "ca-rec-body", style: "--cols:" + ["minmax(0,3fr)", ...cols.map((c) => c[2]), "auto"].join(" ") },
-      r.why ? h("p", { class: "ca-why" }, h("b", null, "למה: "), r.why) : null,
-      facts([["חסם", r.blocker], ["משאב", r.resource], ["כלל", r.rule], ["צעד במסע", r.step]].filter((x) => x[1])),
-      r.tasks.length ? h("div", { class: "ca-thead", "aria-hidden": "true" },
-        ["מה עושים", ...cols.map((c) => c[0]), "סטטוס"].map((x) => h("span", null, x))) : null,
-      h("ol", { class: "ca-tasks" }, r.tasks.map((t, i) => taskRow(S, A, t, i + 1, next && next.taskId === t.id, cols))),
-      S.viewOnly || r.meeting ? null : addTask(S, A, r)) : null);
+    .filter((c) => tasks.some(has[c[1]]));
+  const why = [r.why, r.blocker, r.resource, r.rule].some(txt);
+  return h("div", { class: "rec" + (open ? " open" : "") },
+    h("button", { class: "rhead", type: "button", "aria-expanded": open ? "true" : "false", onclick: () => A.toggleRec(r.id) },
+      r.meeting || r.num == null ? null : h("span", { class: "ca-num" }, r.num + "."),
+      h("b", { class: "rtitle" }, r.title),
+      h("span", { class: "ca-prog" }, p.done + " מתוך " + p.total),
+      h("span", { class: "rarrow", "aria-hidden": "true" }, open ? "▾" : "◂")),
+    open ? [
+      why ? h("div", { class: "rwhy" },
+        txt(r.why) ? [h("div", { class: "lbl" }, "למה"), ro(r.why, "sm")] : null,
+        txt(r.blocker) ? h("span", { class: "rsel" }, h("small", null, "חסם: "), txt(r.blocker)) : null,
+        txt(r.resource) ? h("span", { class: "rsel" }, h("small", null, "משאב: "), txt(r.resource)) : null,
+        txt(r.rule) ? h("span", { class: "rtag" }, "כלל · " + txt(r.rule)) : null) : null,
+      r.meeting ? null : h("div", { class: "rmeta" },
+        meta("תחום", CM.domainName(S.view, r.domainId) || "כללי"),
+        stage ? meta("שלב", "שלב " + stage.letter + " · " + stage.name) : null,
+        txt(r.step) ? meta("צעד במסע", txt(r.step)) : null),
+      h("div", { class: "ca-rec-body", style: "--cols:" + ["minmax(0,3fr)", ...cols.map((c) => c[2]), "auto"].join(" ") },
+        tasks.length ? h("div", { class: "ca-thead", "aria-hidden": "true" },
+          ["מה עושים", ...cols.map((c) => c[0]), "סטטוס"].map((x) => h("span", null, x))) : null,
+        h("ol", { class: "ca-tasks" }, tasks.map((t, i) => taskRow(S, A, t, i + 1, next && next.taskId === t.id, cols))),
+        S.viewOnly || r.meeting ? null : addTask(S, A, r))] : null);
+}
+
+// "מאגר רעיונות וכיוונים": what was frozen for later, grouped as on the admin's screen.
+function ideasBox(S) {
+  const groups = CM.ideaGroups(S.view);
+  if (!groups.length) return null;
+  return fold(S, "ideas", "box ideas", h("h3", null, "מאגר רעיונות וכיוונים"),
+    groups.map((g) => h("div", { class: "igrp" }, h("h4", null, g.title),
+      g.items.map((it) => h("div", { class: "idea" },
+        h("b", null, it.title),
+        txt(it.why) ? h("span", null, txt(it.why)) : h("span", { class: "none" }, ""),
+        txt(it.returnWhen) ? h("span", { class: "iwhen" }, h("small", null, "מתי חוזרים: "), txt(it.returnWhen)) : h("span", { class: "none" }, ""),
+        txt(it.rule) ? h("span", { class: "rtag" }, "כלל · " + txt(it.rule)) : null)))));
 }
 
 function taskRow(S, A, t, n, isNext, cols) {
@@ -298,55 +411,51 @@ function addTask(S, A, r) {
     f, h("button", { class: "btn", type: "submit" }, "הוסף"), h("button", { type: "button", class: "link", onclick: A.cancelAdd }, "ביטול"));
 }
 
+
 /* ---------- השבוע ---------- */
 function weekTab(S, A) {
   const wk = CM.weekStart(new Date());
   const week = CM.weekTasks(S.view, S.progress, new Date());
   const byRec = [];
-  week.forEach((w) => { let g = byRec.find((x) => x.recId === w.recId); if (!g) byRec.push(g = { recId: w.recId, title: w.recNum + ". " + w.recTitle, items: [] }); g.items.push(w); });
+  week.forEach((w) => { let g = byRec.find((x) => x.recId === w.recId); if (!g) byRec.push(g = { recId: w.recId, num: w.recNum, title: w.recTitle, items: [] }); g.items.push(w); });
   const next = CM.nextTask(S.view, S.progress);
-  return [
-    h("div", { class: "ca-strip-head" }, h("h2", null, "השבוע שלך"), h("span", { class: "ca-muted" }, ddmm(wk) + "–" + ddmm(plusDays(wk, 6)))),
-    week.length ? byRec.map((g) => {
-      const rec = S.view.recs.find((r) => r.id === g.recId);
-      return h("article", { class: "ca-card ca-rec open", style: "--dc:" + CM.domainColor(S.view, rec.domainId) },
-        h("h3", null, g.title),
-        h("ol", { class: "ca-tasks" }, g.items.map((w) => taskRow(S, A, rec.tasks.find((t) => t.id === w.taskId), rec.tasks.findIndex((t) => t.id === w.taskId) + 1, next && next.taskId === w.taskId))));
-    }) : h("p", { class: "ca-muted" }, "עוד לא בחרת משימות לשבוע הזה."),
-    S.viewOnly ? null : h("button", { class: "btn ca-wide", type: "button", onclick: A.startPick }, "בחר משימות לשבוע"),
-    h("section", { class: "ca-card ca-contact" }, h("p", null, "משהו תקוע? שאלה?"),
-      h("button", { class: "btn", type: "button", onclick: () => A.openContact(null) }, CM.FEEDBACK.contactTitle)),
-  ];
+  return h("section", null,
+    h("h1", null, "השבוע"),
+    h("p", { class: "note jtop" }, "המשימות שבחרת לשבוע הזה, " + ddmm(wk) + "–" + ddmm(plusDays(wk, 6)) + "."),
+    week.length ? h("div", { class: "recs" }, byRec.map((g) => {
+      const rec = arr(S.view.recs).find((r) => r.id === g.recId) || { tasks: [] };
+      return h("div", { class: "rec open" },
+        h("div", { class: "rhead" }, g.num == null ? null : h("span", { class: "ca-num" }, g.num + "."), h("b", { class: "rtitle" }, g.title)),
+        h("ol", { class: "ca-tasks" }, g.items.map((w) => {
+          const i = arr(rec.tasks).findIndex((t) => t.id === w.taskId);
+          return i < 0 ? null : taskRow(S, A, rec.tasks[i], i + 1, next && next.taskId === w.taskId);
+        })));
+    })) : h("p", { class: "note" }, "עוד לא בחרת משימות לשבוע הזה."),
+    S.viewOnly ? null : h("button", { class: "add wide", type: "button", onclick: A.startPick }, week.length ? "לבחור עוד משימות לשבוע" : "לבחור משימות לשבוע"),
+    h("div", { class: "box ca-contact" }, h("p", null, "משהו תקוע? שאלה?"),
+      h("button", { class: "btn", type: "button", onclick: () => A.openContact(null) }, CM.FEEDBACK.contactTitle)));
 }
 
-/* ---------- מה עוד עלה ---------- */
-function moreTab(S) {
-  const m = CM.moreSections(S.view);
-  if (CM.moreEmpty(m)) return h("p", { class: "ca-muted" }, "אין כרגע דברים נוספים.");
-  return [
-    m.ideas.length ? h("section", null, h("h2", null, "רעיונות להמשך"),
-      m.ideas.map((g) => h("article", { class: "ca-card" }, h("h3", null, g.title),
-        h("ul", { class: "ca-list" }, g.items.map((it) => h("li", null, h("b", null, it.title),
-          it.why ? h("p", null, it.why) : null,
-          it.rule ? h("p", { class: "ca-muted" }, "כלל: " + it.rule) : null,
-          it.returnWhen ? h("p", { class: "ca-muted" }, "מתי חוזרים לזה: " + it.returnWhen) : null)))))) : null,
-    m.waiting.length ? h("section", null, h("h2", null, "תחומים שמחכים לתורם"),
-      m.waiting.map((d) => h("article", { class: "ca-card ca-domain", style: "--dc:" + CM.domainColor(S.view, d.id) },
-        h("div", { class: "ca-card-head" }, h("h3", null, d.name), d.level ? h("span", { class: "chip" }, d.level) : null),
-        d.line ? h("p", null, d.line) : null))) : null,
-    m.dilemmas.length ? h("section", null, h("h2", null, "התלבטויות ושאלות פתוחות"),
-      m.dilemmas.map((d) => h("article", { class: "ca-card" },
-        h("div", { class: "ca-card-head" }, h("h3", null, d.q), h("span", { class: "chip" }, d.status === "decided" ? "הוכרעה" : "פתוחה")),
-        d.needed ? h("p", null, h("b", null, "מה צריך כדי להחליט: "), d.needed) : null,
-        d.returnWhen ? h("p", null, h("b", null, "מתי חוזרים לזה: "), d.returnWhen) : null,
-        d.decision ? h("p", null, h("b", null, "החלטה: "), d.decision) : null))) : null,
-    m.notes.length ? h("section", null, h("h2", null, "הערות בשבילך"),
-      m.notes.map((n) => h("article", { class: "ca-card" },
-        n.at ? h("div", { class: "ca-date" }, CM.dateText(n.at)) : null, h("p", { class: "ca-pre" }, n.text)))) : null,
-  ];
+/* ---------- דילמות ---------- */
+function dilemmaCard(d) {
+  const decided = d.status === "decided";
+  return h("div", { class: "rec dil" + (decided ? " done" : "") },
+    h("div", { class: "rhead" }, h("b", { class: "rtitle" }, d.q), h("div", { class: "kinds" }, h("span", { class: "on" }, decided ? "הוכרעה" : "פתוחה"))),
+    txt(d.needed) ? q("מה צריך לדעת כדי להכריע", d.needed) : null,
+    txt(d.returnWhen) ? q("מתי חוזרים", d.returnWhen) : null,
+    decided && txt(d.decision) ? q("מה הוחלט", d.decision) : null);
+}
+function dilemmasTab(S) {
+  const { open, decided } = CM.dilemmaSplit(S.view);
+  return h("section", null,
+    h("h1", null, "דילמות"),
+    h("p", { class: "note jtop" }, "שאלות שעלו ועוד לא הוכרעו, ומה צריך לדעת כדי להכריע בהן."),
+    h("div", { class: "recs" }, open.length ? open.map(dilemmaCard) : h("p", { class: "note" }, "אין דילמות פתוחות.")),
+    decided.length ? fold(S, "decided", "box decided", "הוכרעו (" + decided.length + ")", h("div", { class: "recs" }, decided.map(dilemmaCard))) : null);
 }
 
-/* ---------- פגישות: meeting summaries and documents Avraham published for this client ---------- */
+/* ---------- מסמכים: meeting summaries and documents Avraham published for this client, the closing part of each
+   diagnosis meeting, and the notes he marked "ללקוח" ---------- */
 const dmy = (s) => { const [y, m, d] = String(s).slice(0, 10).split("-"); return +d + "." + +m + "." + y; };
 function summaryBody(text) {
   const out = [];
@@ -377,24 +486,34 @@ function docView(S, A) {
     h("iframe", { class: "ca-frame", src: g.embed, title: it.title, allow: "clipboard-read; clipboard-write" }),
     h("p", { class: "ca-docnote" }, "המסמך נפתח מחשבון הגוגל שלך. אם הוא לא מופיע, פותחים אותו בחלון נפרד."));
 }
-function meetTab(S, A) {
+
+function docsTab(S, A) {
   const items = CM.sortItems(S.items), recaps = CM.recapList(S.view);
-  if (!items.length && !recaps.length) return h("p", { class: "ca-muted" }, "אחרי כל פגישה יופיעו כאן הסיכום שלה והמסמכים שאנחנו עובדים עליהם יחד.");
-  return [items.length ? itemsSection(items, S, A) : null, recaps.length ? recapSection(recaps) : null];
+  const notes = arr(S.view.notes).filter((n) => n && txt(n.text));
+  return h("section", null,
+    h("h1", null, "מסמכים"),
+    !items.length && !recaps.length && !notes.length
+      ? h("p", { class: "lead" }, "אחרי כל פגישה יופיעו כאן הסיכום שלה והמסמכים שאנחנו עובדים עליהם יחד.")
+      : h("p", { class: "lead" }, "סיכומי הפגישות והמסמכים שאנחנו עובדים עליהם יחד."),
+    items.length ? itemsSection(items, S, A) : null,
+    recaps.length ? recapSection(recaps) : null,
+    notes.length ? h("div", { class: "dsec" }, h("h3", null, "הערות בשבילך"),
+      h("div", { class: "pnotes" }, notes.map((n) => h("div", { class: "pnote" },
+        h("p", { class: "ca-pre" }, txt(n.text)), n.at ? h("div", { class: "row" }, h("span", { class: "when" }, CM.dateText(n.at))) : null)))) : null);
 }
-// What was agreed at the end of each diagnosis meeting (from the published plan, not from the items list).
+// What was agreed at the end of each diagnosis meeting (the admin's "סיכום הפגישה" tab, without the raw picture).
 function recapSection(recaps) {
-  return h("section", null, h("h2", null, "סיכומי פגישות האבחון"),
-    recaps.map((r) => h("article", { class: "ca-card ca-item" },
+  return h("div", { class: "dsec" }, h("h3", null, "סיכומי פגישות האבחון"),
+    recaps.map((r) => h("div", { class: "box ca-item" },
       h("h3", null, "סיכום פגישה " + r.meeting),
       r.agreed ? [h("h4", null, "מה סיכמנו"), h("p", { class: "ca-pre" }, r.agreed)] : null,
       r.tasks.length ? [h("h4", null, "משימות עד הפגישה הבאה"), h("ul", { class: "ca-list" }, r.tasks.map((t) =>
-        h("li", null, t.text, t.who ? " – " + t.who : null, t.date ? " – עד " + CM.dateText(t.date) : null)))] : null,
+        h("li", null, t.text, txt(t.who) ? " – " + txt(t.who) : null, txt(t.date) ? " – עד " + CM.dateText(t.date) : null)))] : null,
       r.next ? [h("h4", null, "הפגישה הבאה"), h("p", null, r.next)] : null)));
 }
 function itemsSection(items, S, A) {
-  return h("section", null, h("h2", null, "סיכומי פגישות ומסמכים"),
-    items.map((it) => h("article", { class: "ca-card ca-item" },
+  return h("div", { class: "dsec" }, h("h3", null, "סיכומי פגישות ומסמכים"),
+    items.map((it) => h("div", { class: "box ca-item" },
       h("div", { class: "ca-card-head" }, h("h3", null, it.title), h("span", { class: "ca-date" }, dmy(it.item_date))),
       it.kind === "shared" ? sharedBody(it, S, A)
         : it.kind === "doc"

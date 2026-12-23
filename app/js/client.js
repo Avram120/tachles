@@ -1,7 +1,7 @@
 // Client area page: session → business → load plan/progress/own tasks → tabs. Every change goes through
 // member RPCs (set_task, add/edit/delete_client_task, send_message); the UI updates first and rolls back on error.
-import { render } from "./client-views.js?v=19";
-import { login, noAccess, chooseBusiness, message } from "./client-login.js?v=19";
+import { render } from "./client-views.js?v=20";
+import { login, noAccess, chooseBusiness, message } from "./client-login.js?v=20";
 const CM = globalThis.ClientModel;
 const BIZ_KEY = "tk.client.biz";
 const store = {
@@ -57,11 +57,12 @@ export async function start(sb) {
 
   const base = plan.data.view;
   let clientTasks = own.data || [];
-  const tabFromHash = () => (["map", "plan", "week", "meet", "more"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "map");
+  // #map, #journey, #vision, #plan, #week, #dilemmas, #docs; older links (#meet, #more) and anything unknown still land on a tab.
+  const tabFromHash = () => CM.tabId(location.hash);
   const S = {
     biz, many: rows.length > 1, items, docOpen: null, logoUrl,
     view: null, progress: null, viewOnly: CM.isViewOnly(biz, new Date()),
-    tab: tabFromHash(), pick: false, open: new Set(), pending: null, editing: null, adding: null, deleting: null, stageCard: null, contact: null, busy: new Map(),
+    tab: tabFromHash(), domain: null, pick: false, open: new Set(), pending: null, editing: null, adding: null, deleting: null, stageCard: null, contact: null, busy: new Map(),
   };
   S.view = withAll(clientTasks);
   S.progress = CM.mergeProgress(S.view, prog.data || []);
@@ -113,7 +114,7 @@ export async function start(sb) {
   }
 
   const A = {
-    go(tab) { S.tab = tab; S.pick = false; S.pending = null; history.replaceState(null, "", "#" + tab); draw(); window.scrollTo(0, 0); },
+    go(tab) { S.tab = CM.tabId(tab); S.domain = null; S.pick = false; S.pending = null; history.replaceState(null, "", "#" + S.tab); draw(); window.scrollTo(0, 0); },
     signOut,
     switchBiz() { store.set(BIZ_KEY, null); location.reload(); },
     toggleRec(id) { if (S.pick) return; S.open.has(id) ? S.open.delete(id) : S.open.add(id); draw(); },
