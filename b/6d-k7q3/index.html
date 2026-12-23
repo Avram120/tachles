@@ -352,6 +352,28 @@ details.md[open] summary .mname::after{content:" ▴"}
 @keyframes pop{40%{transform:scale(1.08)}}
 .spinbox .after{color:var(--text2);font-size:17px;margin:16px 0 0;min-height:1.4em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Opening sequence: single action, cinematic but readable */
+.intro .minidoors{min-height:140px;overflow:hidden;background:radial-gradient(ellipse at 50% 95%,#91652d66,transparent 68%),linear-gradient(160deg,#252019,#11100e);box-shadow:inset 0 0 45px #0009,0 18px 55px #0005;animation:openingHall .75s ease-out both}
+.intro .minidoors:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 25%,#e9bc7020 48%,transparent 72%);animation:openingLight 1.4s ease-out both}
+.intro .display{animation:openingTitle .65s .12s both; text-shadow:0 5px 28px #0008}
+.intro .startcard #start{position:relative;overflow:hidden;box-shadow:0 8px 30px #b78a4438;min-height:58px;font-size:20px}
+.profile-cinema{position:relative;isolation:isolate;max-width:660px;margin-inline:auto;padding-top:22px}
+.profile-cinema:before{content:"";position:absolute;z-index:-1;inset:-20px -12px auto;height:280px;pointer-events:none;background:radial-gradient(ellipse at 50% 12%,#b78a4429,transparent 72%)}
+.profile-emblem{display:grid;place-items:center;margin:0 auto 18px;width:68px;height:86px;border:1px solid #b38b52;border-radius:35px 35px 6px 6px;background:linear-gradient(145deg,#493723,#1c1915);box-shadow:0 0 32px #b78a4433,inset 0 0 0 5px #17141066;animation:openingTitle .48s both}
+.profile-emblem span{font-size:30px;font-weight:800;color:#e5c18a}
+.profile-cinema .dots{justify-content:center;margin-bottom:18px}
+.profile-cinema .eyebrow,.profile-cinema .qtitle,.profile-cinema .hint{text-align:center}
+.profile-cinema .qtitle{font-size:clamp(27px,5vw,39px);line-height:1.3;animation:openingTitle .45s .08s both}
+.profile-cinema .opts .opt{min-height:64px;border-color:#725b3e;background:linear-gradient(135deg,#30281f,#211f1b);animation:openingTitle .3s both;transition:background .18s,transform .18s,border-color .18s}
+.profile-cinema .opts .opt:nth-child(2){animation-delay:.07s}.profile-cinema .opts .opt:nth-child(3){animation-delay:.14s}.profile-cinema .opts .opt:nth-child(4){animation-delay:.21s}.profile-cinema .opts .opt:nth-child(5){animation-delay:.28s}
+.profile-cinema .opts .opt.sel{background:#59432a;border-color:#e0b875;box-shadow:0 0 20px #d6a45b33;transform:scale(1.015)}
+@keyframes openingHall{from{opacity:.35;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+@keyframes openingTitle{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes openingLight{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(max-width:600px){.intro .minidoors{min-height:115px}.profile-cinema{padding-top:12px}.profile-emblem{width:54px;height:67px;margin-bottom:12px}}
+@media(prefers-reduced-motion:reduce){.profile-cinema *, .intro *,.intro *:before{animation:none!important;transition:none!important}}
+
 </style>
 <style>
 .minidoors i{opacity:1;animation:none}
@@ -375,7 +397,61 @@ details.md[open] summary .mname::after{content:" ▴"}
 .focusChoices [aria-pressed=true]{background:#f4cb76;color:#211b11;font-weight:700}
 .focusChoices [aria-pressed=true]:before{content:'✓ '}
 .rbox,.plan li,.mfound,.sa{overflow-wrap:anywhere;min-width:0}
-</style></head>
+</style><style>
+/* Final presentation polish — content and scoring unchanged */
+.room .dots{gap:7px;margin-bottom:7px}.room .dots i{height:7px;transition:background .2s}.room .dots i.on{background:var(--gold)}
+.room .stage-count{font-size:13px;color:var(--text2);margin:0 0 16px;text-align:end;font-variant-numeric:tabular-nums}
+.stage .qtitle{line-height:1.4;animation:polishIn .24s ease-out both}
+.stage .opts .opt,.stage .mv-chips .mv-chip{min-height:48px;line-height:1.55;animation:polishIn .22s ease-out both}
+.stage .opts .opt:nth-child(2),.stage .mv-chips .mv-chip:nth-child(2){animation-delay:35ms}
+.stage .opts .opt:nth-child(3),.stage .mv-chips .mv-chip:nth-child(3){animation-delay:70ms}
+.stage .opts .opt:nth-child(4),.stage .mv-chips .mv-chip:nth-child(4){animation-delay:105ms}
+@keyframes polishIn{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.stage .opt:not(:disabled):active,.stage .mv-chip:not(:disabled):active{transform:scale(.985)}
+.stage .fb{scroll-margin-top:18px;padding:20px;border-color:var(--g4)}
+.stage .fb .r{line-height:1.85}.stage .fb .lead1{line-height:1.55;margin-bottom:12px}.stage .fb .next .btn{min-height:48px}
+@media(max-width:600px){.stage .fb{padding:16px}.stage .fb .next .btn{width:100%}.stage .opt{padding:13px 12px}.stage .qtitle{line-height:1.4}}
+@media(prefers-reduced-motion:reduce){.stage .qtitle,.stage .opts .opt,.stage .mv-chips .mv-chip{animation:none!important}}
+
+/* Launch visual system: no content or scoring changes */
+.intro{gap:18px;padding-top:18px;align-items:start}
+.intro .minidoors{position:relative;isolation:isolate;display:flex;justify-content:center;align-items:end;gap:clamp(5px,1.7vw,13px);width:100%;box-sizing:border-box;padding:24px 12px 22px;margin:0;border:1px solid #665034;border-radius:20px;background:radial-gradient(ellipse at 50% 72%,#62472b 0%,#29231b 46%,#151412 85%);overflow:hidden;box-shadow:0 18px 45px #0005}
+.intro .minidoors:after{content:"";position:absolute;bottom:15px;left:5%;right:5%;height:1px;background:linear-gradient(90deg,transparent,#b18a51,transparent);z-index:-1}
+.intro .minidoors i{flex:1;max-width:65px;width:auto;height:auto;aspect-ratio: .56;border-radius:40px 40px 4px 4px;padding:0;background:linear-gradient(135deg,#e2bc78,#76532d 55%,#c49a59);box-shadow:0 9px 16px #0009,0 0 18px #c49a5920}
+.intro .minidoors i:nth-child(3),.intro .minidoors i:nth-child(4){transform:scale(1.06);transform-origin:bottom}
+.intro .minidoors b{background:linear-gradient(145deg,#463522,#201b15 65%);border:1px solid #a47c4655;box-shadow:inset 0 0 0 4px #15120e55;font-size:clamp(13px,3.8vw,23px);padding-top:22%;animation:none}
+.intro .minidoors b:before{content:"";position:absolute;inset:38% 18% 12%;border:1px solid #a47c4666;border-radius:4px}
+.intro .minidoors i:nth-child(3) b{animation:heroAjar 1.2s .45s ease both}
+@keyframes heroAjar{0%,100%{transform:rotateY(0)}55%{transform:rotateY(-34deg)}}
+.intro .display{font-size:clamp(39px,7vw,70px);line-height:1.12;margin-top:8px}
+.intro .lead{margin:0;line-height:1.75}.intro .lead b{color:var(--g1)}
+.intro .topstart{width:100%;min-height:54px;justify-self:stretch}
+.intro .startcard{background:linear-gradient(145deg,#30271d,#1c1b19 65%);border-color:#795d39;box-shadow:0 16px 45px #0004;line-height:1.75}
+.intro .startcard h2{color:var(--g1);line-height:1.3}.intro .startcard p{margin:12px 0}.intro .startcard p:last-of-type{font-size:15px;color:var(--text2);border-top:1px solid var(--line);padding-top:12px}
+.intro .startcard .btn{margin-top:10px;min-height:54px}
+.intro>div:nth-child(2),.intro>.lead,.intro>.topstart,.intro>.startcard{animation:launchReveal .35s ease-out both}
+.intro>div:nth-child(2){animation-delay:70ms}.intro>.lead{animation-delay:130ms}.intro>.startcard{animation-delay:180ms}
+@keyframes launchReveal{from{opacity:.55;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(min-width:900px){.intro{grid-template-columns:1.12fr .88fr;column-gap:36px}.intro .startcard{grid-row:1 / span 5;margin-top:0;align-self:center}.intro .topstart{display:none}}
+.room>.eyebrow{margin-top:16px}.room>.opts .opt{min-height:54px;background:linear-gradient(135deg,#302b23,#22211e);border-color:#66543c;box-shadow:0 3px 10px #0002}.room>.opts .opt.sel{background:#493822;border-color:var(--g1)}
+.boardhead{margin-bottom:30px}.doors{gap:clamp(18px,4vw,34px)}.frame{background:linear-gradient(135deg,#e1bf82,#79552e 45%,#d1a661 75%,#74512e);box-shadow:0 14px 25px #0008,0 0 0 3px #a27a3e25}.leaf{background:linear-gradient(145deg,#493b2a,#28231c 48%,#171613);box-shadow:inset 0 0 0 3px #15120f66,inset 0 0 0 5px #ad854233}.leaf:before,.leaf:after{border-color:#b58b514d}.doorbtn:focus-visible .frame{outline:2px solid var(--g1);outline-offset:4px}.dname{line-height:1.35}.dsub{line-height:1.4}
+.stage .fb{background:linear-gradient(145deg,#30271c,#22201d 60%);box-shadow:0 8px 24px #0003}.stage .fb .lead1{color:var(--g1)}.stage .opt{border-color:#63513a}.stage .opt.sel{border-color:var(--g1)}
+.overlay .bigkey{filter:drop-shadow(0 0 24px #d9ad6766)}.overlay[aria-modal]>div{background:radial-gradient(ellipse at 50% 15%,#513a24,#211c16 55%,#171614);border:1px solid #8c693e;border-radius:24px;padding:clamp(16px,4vw,34px);box-shadow:0 20px 70px #0009}.overlay[aria-modal] .btn{min-height:48px}
+@media(max-width:600px){.intro{padding-top:10px;gap:15px}.intro .minidoors{padding:17px 10px 18px}.intro .startcard{padding:19px}.intro .lead{font-size:17px}.intro .eyebrow{font-size:13px}.doors{gap:18px}.room>.opts .opt{padding:13px 12px}}
+@media(prefers-reduced-motion:reduce){.intro *, .intro *:before,.intro *:after{animation:none!important;transition:none!important}}
+</style>
+<style>
+/* Final accessibility and opening layout */
+.intro .startcard #start{width:100%;min-height:56px;scroll-margin:16px}
+.intro .lead,.intro .startcard p{max-width:65ch;line-height:1.8}
+.intro .minidoors i{height:auto;min-height:0;aspect-ratio:.56}
+.profile-cinema .opt:focus-visible,.stage .opt:focus-visible,.btn:focus-visible{outline:2px solid #f1d49b;outline-offset:3px}
+.profile-cinema .opts .opt,.stage .opts .opt{overflow-wrap:anywhere;text-align:start}
+.stage .fb .r{overflow-wrap:anywhere}
+@media(max-width:600px){.intro .minidoors{min-height:0;padding:14px 10px}.intro .display{font-size:clamp(34px,10vw,48px)}.intro .startcard{padding:16px}.profile-cinema .opts .opt{min-height:56px}.stage .fb{scroll-margin-top:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
 <body>
 <div class="wrap">
   <header class="top">
@@ -805,7 +881,7 @@ window.GAME = {
           "start": 5,
           "ends": [
             "מתכווצים מבפנים",
-            "אומרים ונהנים"
+            "אומרים את המחיר בביטחון"
           ],
           "score": [
             [
@@ -857,7 +933,7 @@ window.GAME = {
             {
               "t": "אומרים מחיר ברור, גם אם בפנים זה עוד קצת לא נוח",
               "s": 3,
-              "r": "יפה מאוד. אתם אומרים מחיר ברור גם כשבפנים עוד לא נוח, וזה הסדר הנכון: לא מחכים שהנוחות תגיע כדי להתחיל לומר אותו. היא מגיעה בדרך כלל אחר כך, מתוך השיחות עצמן. בכל פעם שלקוח שומע את המספר ועונה \"בסדר, מתי מתחילים?\", אתם רואים שהמחיר התקבל כמו שהוא, ובפעם הבאה כבר קצת יותר קל."
+              "r": "יפה מאוד. אתם אומרים מחיר ברור גם כשבפנים עוד לא נוח, לא חייבים לחכות עד שתרגישו בנוח כדי להתחיל לומר אותו. היא מגיעה בדרך כלל אחר כך, מתוך השיחות עצמן. בכל פעם שלקוח שומע את המספר ועונה \"בסדר, מתי מתחילים?\", אתם רואים שהמחיר התקבל כמו שהוא, ובפעם הבאה כבר קצת יותר קל."
             },
             {
               "t": "\"תלוי...\" ומסבירים הרבה לפני שמגיעים למספר",
@@ -910,31 +986,7 @@ window.GAME = {
         },
         {
           "type": "choice",
-          "q": "מתי בפעם האחרונה העליתם מחיר, ולמי?",
-          "opts": [
-            {
-              "t": "בשנה האחרונה, ואף לקוח לא עזב בגלל זה",
-              "s": 3,
-              "r": "מצוין. העליתם מחיר ואף לקוח לא עזב בגללו, וזה סימן שהמחיר החדש התקבל. מה שקל לשכוח אחרי העלאה מוצלחת הוא שהיא לא האחרונה. כדאי לקבוע כבר עכשיו חודש קבוע בשנה שבו בודקים את המחיר, כדי שההעלאה הבאה תבוא מתוך בדיקה רגועה, ולא מתוך תחושה שכבר אי אפשר להמשיך כך."
-            },
-            {
-              "t": "לפני כמה שנים",
-              "s": 1,
-              "r": "מי שקבע לפני ארבע שנים 300 שקל לפגישה מקבל היום אותו סכום, אבל השכירות, הדלק, החשמל והקנייה בסופר עלו מאז, וב-300 שקל של היום קונים פחות ממה שקנו אז. על הנייר המחיר נשאר אותו דבר, אבל בפועל הוא שווה פחות. ייתכן גם שהלקוח מקבל היום יותר ממה שקיבל אז, כי נוספו לכם שנות ניסיון. בדקו כמה המחיר היה צריך להיות היום כדי להיות שווה למה שהיה כשקבעתם אותו."
-            },
-            {
-              "t": "אף פעם. מפחדים לאבד לקוחות",
-              "s": 0,
-              "m": "פחד",
-              "r": "הפחד לאבד לקוחות מובן, כי העלאת מחיר היא גם שיחה עם אנשים שמכירים אתכם, ולפעמים השיחה הזו קשה יותר מההחלטה על הסכום. כדי לדעת אם בכלל הגיע הזמן לשיחה כזו, אפשר לבדוק קודם מה השתנה מאז שקבעתם את המחיר: כמה זמן אתם משקיעים היום בכל לקוח, וכמה נשאר לכם מהעבודה. אם המחיר עדיין מתאים, תוכלו להשאיר אותו בלב שקט. ואם יתגלה פער, יהיה קל יותר לחשוב כמה להעלות ואיך להסביר את זה ללקוחות."
-            },
-            {
-              "t": "העלינו רק ללקוחות חדשים",
-              "s": 2,
-              "r": "לפעמים יש סיבה טובה להשאיר ללקוח ותיק את המחיר שסיכמתם איתו בהתחלה. אולי הוא מגיע בקביעות, אולי העבודה איתו דורשת פחות הכנה, ואולי פשוט חשוב לכם להתחשב במי שמלווה אתכם כבר כמה שנים. ובכל זאת שווה לבדוק מדי פעם מה גודל הפער בין המחיר שלו למחיר של היום. כך תוכלו להחליט אם ההטבה הזו עדיין מתאימה לכם, ואם תרצו לעדכן, אפשר לעשות את זה בהדרגה ובהודעה מראש."
-            }
-          ],
-          "action": "בדקו כמה הרווחתם לשעת עבודה החודש, אחרי שמורידים את ההוצאות. המספר הזה יראה לכם אם המחיר הנוכחי עדיין מתאים, או שהגיע הזמן לעדכן אותו.",
+          "reg": false,
           "idea": {
             "q": "כבר הגדרתם מה בדיוק הלקוח יקבל, ומה לא? זה הבסיס לכל מחיר שתקבעו.",
             "opts": [
@@ -955,17 +1007,16 @@ window.GAME = {
               }
             ],
             "action": "כתבו בחמש שורות מה כלול בשירות שלכם ומה לא. כל מחיר שתקבעו אחר כך יישען על חמש השורות האלה, וגם ההסבר שתתנו ללקוח."
-          },
-          "establishedOnly": true
+          }
         },
         {
           "type": "choice",
           "q": "לקוח אומר: \"אני צריך לחשוב על זה\". איך אתם ממשיכים מכאן?",
           "opts": [
             {
-              "t": "\"בטח, תחשוב\". לא רוצים ללחוץ",
+              "t": "\"בטח, תחשוב\". נותנים ללקוח זמן להחליט",
               "s": 1,
-              "r": "אחרי \"בטח, תחשוב\" השיחה נגמרת יפה, ואז מה? הוא חוזר הביתה, וסביר שמחכים לו שם דברים דחופים יותר מההחלטה עליכם. ייתכן שלא יחזור, לא מפני שהחליט שלא, אלא מפני שלא נקבע מתי מחליטים. יש דרך לא ללחוץ ובכל זאת לא להשאיר את זה פתוח: \"בטח, קח את הזמן. נוח לך שנתקשר ביום חמישי לשמוע מה החלטת?\". הוא עדיין חושב בקצב שלו, ועכשיו יש יום שבו חוזרים לדבר."
+              "r": "אחרי \"בטח, תחשוב\" השיחה נגמרת יפה, ואז מה? הוא חוזר הביתה, וסביר שמחכים לו שם דברים דחופים יותר מההחלטה עליכם. ייתכן שלא יחזור, לא מפני שהחליט שלא, אלא מפני שלא נקבע מתי מחליטים. אפשר לתת ללקוח זמן לחשוב ובמקביל לקבוע מועד להמשך השיחה: \"בטח, קח את הזמן. נוח לך שנתקשר ביום חמישי לשמוע מה החלטת?\". הלקוח מקבל זמן לחשוב, ושניכם יודעים מתי תחזרו לדבר."
             },
             {
               "t": "שואלים בעדינות מה עוד לא סגור אצלו",
@@ -989,9 +1040,9 @@ window.GAME = {
             "q": "דמיינו: הלקוח הראשון אומר \"אני צריך לחשוב על זה\". מה תעשו?",
             "opts": [
               {
-                "t": "\"בטח, תחשוב\". לא רוצים ללחוץ",
+                "t": "\"בטח, תחשוב\". נותנים ללקוח זמן להחליט",
                 "s": 1,
-                "r": "זו תשובה מנומסת, והיא לא לוחצת על אף אחד. מה שחסר בה הוא המשך: אחרי \"בטח, תחשוב\" אף אחד מכם לא יודע מתי מדברים שוב, ולקוח ראשון שנעלם כך הוא לקוח שלא תדעו למה לא הצטרף. אפשר להישאר מנומסים ובכל זאת לקבוע המשך, למשל: \"בטח, קח את הזמן. נוח לך שאתקשר ביום חמישי לשמוע מה החלטת?\"."
+                "r": "זו תשובה מכבדת, שנותנת ללקוח מרחב לקבל החלטה. מה שחסר בה הוא המשך: אחרי \"בטח, תחשוב\" אף אחד מכם לא יודע מתי מדברים שוב, ואם המתעניין לא יחזור אליכם, לא תדעו מה מנע ממנו להתקדם. אפשר לכבד את ההתלבטות של הלקוח ובכל זאת לקבוע מועד להמשך השיחה, למשל: \"בטח, קח את הזמן. נוח לך שאתקשר ביום חמישי לשמוע מה החלטת?\"."
               },
               {
                 "t": "שואלים בעדינות מה עוד לא סגור אצלו",
@@ -1755,7 +1806,7 @@ window.GAME = {
         },
         {
           "type": "choice",
-          "q": "אתם נעלמים לשבועיים: שמחה, מחלה או חופשה. מה קורה לעסק? התשובה מראה כמה העסק יכול לעבוד בלעדיכם.",
+          "q": "אתם לא זמינים במשך שבועיים: שמחה, מחלה או חופשה. מה קורה לעסק? התשובה מראה כמה העסק יכול לעבוד בלעדיכם.",
           "opts": [
             {
               "t": "ממשיך לעבוד. יש מי שמחזיק את העניינים",
@@ -1794,7 +1845,7 @@ window.GAME = {
                 "r": "מי מהלקוחות יכול לחכות שבועיים, ומי צריך תשובה עוד השבוע? מי שיכול לחכות כנראה יחכה, במיוחד אם הוא יודע עד מתי. מי שלא יכול, ולא שמע מכם כלום, עלול לפנות בינתיים למישהו אחר. כדאי להכין הודעה קבועה לימים כאלה, שאומרת מתי אתם חוזרים ולמי אפשר לפנות במקרה דחוף."
               },
               {
-                "t": "אנחנו לא נעלמים. אין מצב כזה",
+                "t": "אנחנו לא יכולים להיעדר לשבועיים",
                 "s": 0,
                 "m": "לבד",
                 "r": "עד היום זה לא קרה, ברוך השם. השאלה כאן היא לא אם אתם מתכננים להיעדר, אלא מה הלקוחות יקבלו אם יום אחד לא תהיה לכם ברירה, כי שפעת או שמחה במשפחה לא תמיד מגיעות בזמן נוח. מי שיש לו פגישה קבועה אצלכם ביום שלישי, מה הוא ישמע, וממי? אם התשובה היא שתתקשרו לכל אחד בעצמכם, שווה לחשוב על דרך קצרה יותר."
@@ -2514,11 +2565,27 @@ var ring = document.getElementById("ring");
 var S = load() || {profile:{},results:{}};
 
 /* ---------- utils ---------- */
+
+if(S.profile.stage==='est'){
+  var oldSales=S.results.sales;
+  if(oldSales&&oldSales.ans.some(function(a){return a.k==='sales/2'})){
+    oldSales.ans=oldSales.ans.filter(function(a){return a.k!=='sales/2'});
+    var rated=oldSales.ans.filter(function(a){return a.s!=null});
+    oldSales.avg=rated.reduce(function(n,a){return n+a.s},0)/rated.length;
+    oldSales.tags=[];
+    oldSales.ans.forEach(function(a){(a.tags||[]).forEach(function(t){if(oldSales.tags.indexOf(t)<0)oldSales.tags.push(t)})});
+    delete S.chosen;
+  }
+  if(S.cur&&S.cur.d==='sales'&&S.cur.idx>2){
+    S.cur.acc=S.cur.acc.filter(function(a){return a.k!=='sales/2'});
+    S.cur.idx=2;
+  }
+}
 function load(){ try { return JSON.parse(localStorage.getItem(STORE)); } catch(e){ return null; } }
 function save(){ try { localStorage.setItem(STORE, JSON.stringify(S)); } catch(e){} }
 
 function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-function h(html){ app.innerHTML = html; window.scrollTo({top:0, behavior:"smooth"}); }
+function h(html){ app.innerHTML = html; window.scrollTo({top:0, behavior:"auto"}); }
 function $(sel, el){ return (el||app).querySelector(sel); }
 function $$(sel, el){ return Array.prototype.slice.call((el||app).querySelectorAll(sel)); }
 function first(name){ return esc(String(name||"").trim().split(/\s+/)[0] || ""); }
@@ -2563,14 +2630,12 @@ function toast(text, ms){
 }
 /* הגלגל לפני השער: רץ בין התחומים שנפתחו ונעצר על התחום שממנו כדאי להתחיל */
 function variant(sit){
-  if (sit.establishedOnly && !idea() && S.profile.stage!=="est") return null;
   if (idea() && sit.idea === false) return null;
   if (!idea() && sit.reg === false) return null;
   var v = Object.assign({}, sit);
   if (solo() && sit.solo) Object.assign(v, sit.solo);
   if (idea() && sit.idea) Object.assign(v, sit.idea);
   if ((solo() && sit.solo && sit.solo.opts && !sit.solo.ui) || (idea() && sit.idea && sit.idea.opts && !sit.idea.ui)) delete v.ui;
-  if(sit.establishedOnly&&!idea())v.opts=v.opts.concat([{t:'עדיין מוקדם לבדוק או שהמחיר אינו בידינו',s:null,r:'אם המחיר לא נקבע על ידיכם, או שעוד מוקדם לבדוק אותו, השאלה הזו לא תשפיע על התוצאה שלכם. ובכל זאת, גם כשהמחיר קבוע שווה לדעת כמה זמן דורשת כל עבודה, כי כך רואים מה באמת נשאר ממנה.'}]);
   return v;
 }
 
@@ -2613,17 +2678,15 @@ function intro(){
     '<div class="minidoors" aria-hidden="true">' + [1,2,3,4,5,6].map(function(k){ return '<i><b>' + k + '</b></i>'; }).join('') + '</div>' +
     '<div><div class="eyebrow">אבחון עצמי לבעלי עסקים ולמנהלי ארגונים</div>' +
     '<h1 class="display">שש דלתות.<br><span class="goldtxt">מאיפה מתחילים?</span></h1></div>' +
-    '<button class="btn topstart" id="start0">מתחילים</button>' +
     '<p class="lead">תארו לעצמכם בוקר רגיל בעסק. לקוח אחד מחכה לתשובה, הצעת מחיר אחת עוד לא נשלחה, חשבונית מלפני חודש עוד לא שולמה, ובראש מסתובב רעיון חדש שלא מצאתם לו זמן כבר חודשיים.</p>' +
     '<p class="lead"><b>במה מכל אלה הכי כדאי לטפל קודם?</b> מבפנים קשה לענות, כי כשנמצאים בתוך העבודה הכול נראה דחוף באותה מידה. שש הדלתות נותנות לכם מבט מבחוץ: הן עוברות איתכם על ששת התחומים של העסק, ומראות מאיזה מהם הכי כדאי להתחיל.</p>' +
 
 
 
     '<div class="card startcard"><h2>מה מחכה מאחורי הדלתות?</h2><p>מאחורי כל דלת מחכה תחום אחר בעסק: הלקוחות, המחיר, מה שאתם מציעים, הכסף, מי שעושה את העבודה, והדרך שבה אתם מחליטים. בכל דלת תפגשו כמה מצבים מהיום־יום, פעם תבחרו כרטיס, פעם תזיזו סרגל ופעם תשלימו משפט, ובכל פעם תסמנו מה הכי דומה למה שקורה אצלכם.</p><p>אחרי הדלת השישית נחבר את כל מה שסימנתם לתמונה אחת של העסק: מה כבר עובד אצלכם, מאיזה תחום כדאי להתחיל, ותוכנית לשלושה שבועות עם צעד אחד לכל שבוע.</p><p>האבחון בחינם, ובדרך כלל נדרשות לו בין 10 ל-15 דקות. ההתקדמות נשמרת בדפדפן הזה אחרי כל מסך. גם אם תעצרו באמצע דלת, תוכלו לחזור מאותו מכשיר ולהמשיך מהמסך שבו עצרתם.</p>' +
-      '<button class="btn" id="start" style="width:100%">לפתוח את הדלת הראשונה</button></div>' +
+      '<button class="btn" id="start" style="width:100%">מתחילים</button></div>' +
     '</section>');
-  $("#start").addEventListener("click", function(){ confetti(60); vibrate(15); profile(0); });
-  $("#start0").addEventListener("click", function(){ confetti(60); vibrate(15); profile(0); });
+  $("#start").addEventListener("click", function(){ vibrate(15); profile(0); });
 }
 
 function openSecret(){ if (!complete()) return board(); secret(); }
@@ -2633,15 +2696,15 @@ function profile(i){
   if (i >= G.profile.length) { save(); board(); return; }
   var p = G.profile[i];
   var dots = G.profile.map(function(_,j){ return '<i class="' + (j<=i?"on":"") + '"></i>'; }).join("");
-  h('<section class="room fade"><div class="dots">' + dots + '</div>' +
+  h('<section class="room fade profile-cinema" data-step="' + (i+1) + '"><div class="profile-emblem" aria-hidden="true"><span>' + (i+1) + '</span></div><div class="dots">' + dots + '</div>' +
     '<div class="eyebrow">' + (i===0 ? "היכרות קצרה לפני הדלתות" : i===1 ? "שאלה קטנה, ועוד אחת אחריה" : "שאלה אחרונה ויצאנו לדרך") + '</div>' +
     '<h2 class="qtitle">' + esc((S.profile.stage === "idea" && p.ideaQ) || p.q) + '</h2>' + (p.hint ? '<p class="hint" style="margin:-8px 0 16px">' + esc(p.hint) + '</p>' : '') + '<div class="opts">' +
     p.opts.map(function(o,j){ return '<button class="opt" data-v="' + o.v + '"><span class="L">' + letters(j) + '</span>' + esc((S.profile.stage === "idea" && o.ideaT) || o.t) + '</button>'; }).join("") +
     '</div></section>');
   $$(".opt").forEach(function(b){ b.addEventListener("click", function(){
-    S.profile[p.id] = b.dataset.v; b.classList.add("sel"); vibrate(10);
+    S.profile[p.id] = b.dataset.v; save(); b.classList.add("sel"); vibrate(10);
     $$(".opt").forEach(function(x){ x.disabled = true; if (x !== b) x.classList.add("dim"); });
-    if (i === G.profile.length - 1) { confetti(110); toast("יוצאים לדרך, שש הדלתות לפניכם", 2600); } else confetti(45);
+    if (i === G.profile.length - 1) { toast("יוצאים לדרך, שש הדלתות לפניכם", 2600); }
     setTimeout(function(){ profile(i+1); }, 420);
   }); });
 }
@@ -2711,7 +2774,7 @@ function room(d, idx, acc){
   v._key = d.id + "/" + d.sits.indexOf(orig);
   var dots = sits.map(function(_,j){ return '<i class="' + (j<=idx?"on":"") + '"></i>'; }).join("");
   h('<section class="room fade"><div class="roomhead"><button class="back" id="back">→ לכל הדלתות</button><span class="badge">דלת ' + (G.doors.indexOf(d)+1) + ' · ' + esc(domName(d)) + '</span></div>' +
-    '<div class="dots">' + dots + '</div><div class="stage" id="stage"></div></section>');
+    '<div class="dots">' + dots + '</div><div class="stage-count">שלב ' + (idx+1) + ' מתוך ' + sits.length + '</div><div class="stage" id="stage"></div></section>');
   $("#back").addEventListener("click", function(){ if (confirm("לצאת מהדלת? מה שעניתם עד עכשיו נשמר, ותוכלו להמשיך מאותו מסך.")) board(); });
   var stage = $("#stage");
   var done = function(score, tags, r, detail){
@@ -2785,8 +2848,10 @@ function feedback(stage, v, r, next, last){
   }
   var play = window.PLAYS && window.PLAYS[v._key];
   if (play && !v.noPlay) { var pb = document.createElement("div"); pb.className = "pl-box"; fb.insertBefore(pb, fb.querySelector(".next")); try { play(pb); } catch (e) { pb.remove(); } }
-  fb.scrollIntoView({ behavior:"smooth", block:"nearest" });
-  var b = fb.querySelector("#nextBtn"); b.focus({preventScroll:true});
+  var b = fb.querySelector("#nextBtn");
+  if(v.ui!=="chat"){
+    fb.scrollIntoView({ behavior:CALM?"auto":"smooth", block:"start" });
+  }
   b.addEventListener("click", next);
 }
 
@@ -2862,7 +2927,7 @@ var RENDER = {
   /* שיחה: מישהו פונה אליכם, נוגעים במה שאתם עונים, והוא מגיב בשורה אחת */
   chat: function(stage, v, done){
     var C = v.chat;
-    stage.innerHTML = head(v) + '<div class="mv-chat fade"><div class="mv-b them"><div class="mv-who">' + esc(C.who) + '</div>' + esc(C.line) + '</div></div>' +
+    stage.innerHTML = head(v) + '<div class="mv-chat fade" role="log" aria-live="polite"><div class="mv-b them"><div class="mv-who">' + esc(C.who) + '</div>' + esc(C.line) + '</div></div>' +
       '<p class="mv-ask fade">' + esc(C.ask || 'מה אתם עונים?') + '</p><div class="mv-chips fade">' +
       v.opts.map(function(o, j){ return '<button class="mv-chip" data-j="' + j + '">' + esc(o.t) + '</button>'; }).join("") + '</div>';
     $$(".mv-chip", stage).forEach(function(b){ b.addEventListener("click", function(){
@@ -2871,7 +2936,15 @@ var RENDER = {
       box.insertAdjacentHTML("beforeend", '<div class="mv-note fade">' + esc(o.t) + '</div>');
       setTimeout(function(){
         box.insertAdjacentHTML("beforeend", '<div class="mv-b them fade"><div class="mv-who">' + esc(C.who) + '</div>' + esc(C.back[j]) + '</div>');
-        done(o.s, o.m ? [o.m] : [], o.r);
+        if(!document.body.contains(box))return;
+        var reply=box.lastElementChild, area=box.getBoundingClientRect();
+        var height=window.innerHeight, pad=18;
+        var top=area.height<=height-2*pad?area.top:reply.getBoundingClientRect().top;
+        var delta=top<pad?top-pad:Math.max(0,area.bottom-height+pad);
+        if(delta)window.scrollBy({top:delta,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+        setTimeout(function(){
+          if(document.body.contains(box))done(o.s, o.m ? [o.m] : [], o.r);
+        }, 1100);
       }, 650);
     }); });
   },
@@ -2909,7 +2982,7 @@ var RENDER = {
     $$(".mv-chip", stage).forEach(function(b){ b.addEventListener("click", function(){
       cur = +b.dataset.j; $$(".mv-chip", stage).forEach(function(x){ x.classList.toggle("on", x === b); });
       blank.classList.add("on"); blank.textContent = v.opts[cur].t; blank.classList.remove("pop"); void blank.offsetWidth; blank.classList.add("pop"); vibrate(8); $("#go", stage).disabled = false;
-      if (blank.scrollIntoView) blank.scrollIntoView({ behavior:"smooth", block:"nearest" });
+      /* Keep choices and confirmation in place; do not jump back to the preview. */
     }); });
     $("#go", stage).addEventListener("click", function(){
       if (cur < 0) return; var o = v.opts[cur];
@@ -3153,7 +3226,7 @@ function finishDoor(d, acc){
   var n = doneCount();
   var ov = document.createElement("div"); ov.className = "overlay"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-label","מפתח חדש");
   ov.innerHTML = '<div><div class="bigkey">' + KEY + '</div><p>מפתח ' + n + ' מתוך 6<small>' + esc(progress(n)) + '</small></p>' + bridgeLine(d) + '<button class="btn" id="continueKey" style="margin-top:22px">'+(complete()?'לראות את התמונה שלי':'להמשיך לדלת הבאה')+'</button></div>';
-  document.body.appendChild(ov); vibrate([20,40,20]); confetti(n === 6 ? 150 : 80);
+  document.body.appendChild(ov); vibrate([20,40,20]);
   var closed = false;
   function close(){ if (closed) return; closed = true; ov.remove(); if(complete()) openSecret(); else board(d.id); }
   var forward=ov.querySelector('#continueKey');
@@ -3242,7 +3315,7 @@ function recommend(a){
  case 'marketing/0':
  case 'marketing/1':
  case 'marketing/4':
-   if(!pre&&answer('marketing/4').s===3)return ['רשמו במשך השבוע, ליד כל פנייה שמגיעה, מאיפה היא הגיעה. אמרתם שמגיעות אליכם מספיק פניות מתאימות, וכדאי לדעת מה מביא אותן כדי שתוכלו לשמור על זה.','הוסיפו ליד כל פנייה ברשימה מה קרה איתה אחר כך, שיחה, פגישה או החלטה לחכות. כך תראו לא רק מאיפה מגיעות הפניות, אלא גם אילו מהן מתקדמות.','עברו על הרשימה ובדקו איזו דרך הביאה את הפניות שהתקדמו לשיחה. על מה שעשיתם בדרך הזו כדאי לחזור גם בחודש הבא, ובאחרות אפשר להשקיע פחות.'];
+   if(!pre&&answer('marketing/4')&&answer('marketing/4').s===3)return ['רשמו במשך השבוע, ליד כל פנייה שמגיעה, מאיפה היא הגיעה. אמרתם שמגיעות אליכם מספיק פניות מתאימות, וכדאי לדעת מה מביא אותן כדי שתוכלו לשמור על זה.','הוסיפו ליד כל פנייה ברשימה מה קרה איתה אחר כך, שיחה, פגישה או החלטה לחכות. כך תראו לא רק מאיפה מגיעות הפניות, אלא גם אילו מהן מתקדמות.','עברו על הרשימה ובדקו איזו דרך הביאה את הפניות שהתקדמו לשיחה. על מה שעשיתם בדרך הזו כדאי לחזור גם בחודש הבא, ובאחרות אפשר להשקיע פחות.'];
    return [pre?(ready?'בחרו שלושה אנשים שההצעה שלכם מתאימה להם, והראו להם דוגמה ממנה. סימנתם שהיא כבר מוכנה, ומה שחסר עכשיו הוא לשמוע איך אנשים מגיבים אליה.':'בחרו קבוצה אחת של אנשים שאליה תרצו להגיע קודם, וכתבו שלושה שמות מתוכה שתוכלו לשאול מה דעתם על הרעיון. אחרי שהשמות כתובים, נשאר רק לפנות לראשון שבהם.'):k==='marketing/1'?'בדקו מאיפה הגיעו חמש הפניות האחרונות, ורשמו את זה. אם על חלק מהן אתם לא יודעים, שאלו מעכשיו כל מי שפונה ״איך שמעתם עלינו?״, כי התשובות יראו לכם באיזו דרך שווה להשקיע.':'בדקו כמה לקוחות חדשים יש לכם מקום לקבל החודש, וקבעו לפי זה כמה פניות מתאימות אתם רוצים שיגיעו. עם מספר כזה תוכלו לדעת בסוף שלושת השבועות אם מה שניסיתם עבד.',reach,next];
  case 'marketing/2':return ['כתבו משפט אחד שאומר למי אתם עוזרים ובמה, במילים שהלקוחות שלכם משתמשים בהן. אם כבר ניסחתם משפט כזה בדלת השיווק, התחילו ממנו ורק דייקו אותו.',say,'בקשו מאחד מהשניים לספר מה אתם עושים במילים שלו, כאילו הוא מספר עליכם לחבר. במקום שבו הסיפור שלו שונה משלכם, בדקו איתו אם המשפט לא היה ברור או שפשוט חסר בו פרט.'];
  case 'marketing/3':return ['הכינו הודעה קצרה למי שהתעניין ועוד לא החליט, ושימו בה שאלה אחת שקל לענות עליה. כשההודעה כבר כתובה נשאר רק לשלוח אותה, ואת זה אפשר לעשות גם בשבוע עמוס.',test,'פתחו רשימה פשוטה של מתעניינים, ורשמו ליד כל שם מה סיכמתם איתו ומתי תחזרו אליו. הכניסו אליה רק את מי שביקש שתחזרו אליו, כך שהיא תישאר קצרה ולא תרגישו שאתם מציקים.'];
@@ -3301,7 +3374,7 @@ function focusReason(a){
  };
  if(key==='owner/2'&&answer('owner/3').s===3)return 'כבר הגדרתם יעד עם מספר ותאריך. עכשיו כדאי לבדוק איך הוא נראה בשבוע העבודה שלכם, ואיזו פעולה מהשבוע האחרון קירבה אתכם אליו. לפעמים צריך לפנות לו זמן ביומן, לפעמים לשמור טוב יותר על זמן שכבר נקבע, ולפעמים חסר רק להחליט מה בדיוק עושים כשמתיישבים לעבוד.';
  if(key==='owner/3'&&answer('owner/2').s===3)return 'כבר הצלחתם לפנות זמן קבוע לפיתוח העסק ולשמור עליו. עכשיו כדאי להגדיר לאיזו תוצאה אתם רוצים להגיע ועד מתי, כדי שתוכלו לבדוק אם מה שאתם עושים בזמן הזה באמת מקרב אתכם אליה.';
- if(key==='marketing/0'&&!idea()&&answer('marketing/4').s===3)return 'אמרתם שמגיעות אליכם מספיק פניות מתאימות, ועם זאת סימנתם מעט דרכים שאתם מפעילים ביוזמתכם. כדאי לברר מה מביא את הפניות היום, כדי שתוכלו לשמור על הקצב גם אם אחד המקורות ייחלש.';
+ if(key==='marketing/0'&&!idea()&&answer('marketing/4')&&answer('marketing/4').s===3)return 'אמרתם שמגיעות אליכם מספיק פניות מתאימות, ועם זאת סימנתם מעט דרכים שאתם מפעילים ביוזמתכם. כדאי לברר מה מביא את הפניות היום, כדי שתוכלו לשמור על הקצב גם אם אחד המקורות ייחלש.';
  if(key==='sales/0'&&!idea()&&answer('sales/1').s===3)return 'גם כשלא לגמרי נוח לכם לומר את המחיר, אתם מצליחים לומר אותו ללקוח בצורה ברורה. מעניין לבדוק מה עדיין מקשה עליכם באותו רגע, חשש שהלקוח יחליט שזה יקר, או ספק שלכם אם המחיר מתאים למה שאתם נותנים. אם הספק הוא במחיר עצמו, חוזרים לבדוק את החישוב, ואם הקושי הוא בשיחה, אפשר לתרגל איך אומרים את המחיר ואיך עונים כשהלקוח מתלבט.';
  if(key==='money/0'&&a.detail.length===1)return 'סימנתם מצב אחד בלבד, וזה מקל, כי ברור במה לטפל. הצעד הראשון הוא לברר מה הוא משנה אצלכם בפועל, כדי לדעת כמה מאמץ שווה להשקיע בו.';
  return lines[key];
