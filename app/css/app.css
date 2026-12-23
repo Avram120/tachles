@@ -207,21 +207,26 @@ body.ca{padding-bottom:84px;overflow-x:hidden}
 .ca-fold p{margin:2px 0 0}
 
 /* ---------- the plan as a table on a computer (like the admin's screen); stacked lines on a phone ---------- */
+/* The columns of each recommendation come from --cols (set on .ca-rec-body): the task, then only the detail
+   columns that have content in that recommendation, then the status. Outside a recommendation (the week tab)
+   tasks keep the stacked lines and the buttons. */
 .ca-cell,.ca-thead,.ca-status,.ca-wideonly{display:none}
 @media (min-width:900px){
   .ca-main.ca-wide{max-width:1180px}
   .ca-wide .ca-goals,.ca-wide>section:not(.ca-group){max-width:860px}
-  .ca-stack{display:none!important}
-  .ca-wideonly{display:inline-block}
-  .ca-thead,.ca-rec-body .ca-task{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) minmax(0,1fr) 84px auto;gap:4px 14px;align-items:start}
+  .ca-rec-body .ca-stack{display:none!important}
+  .ca-rec-body .ca-wideonly{display:inline-block}
+  .ca-rec-body .ca-thead,.ca-rec-body .ca-task{display:grid;grid-template-columns:var(--cols);gap:4px 18px;align-items:start}
   .ca-thead{font-size:13px;color:var(--muted);padding:10px 0 6px;border-top:1px solid var(--line);margin-top:10px}
   .ca-thead span{display:block}
+  .ca-thead span:last-child{text-align:end}
   .ca-rec-body .ca-tasks{margin-top:0}
-  .ca-cell{display:block;font-size:15px;color:var(--charcoal);overflow-wrap:anywhere;min-height:1px}
+  .ca-rec-body .ca-cell{display:block;font-size:15px;color:var(--charcoal);overflow-wrap:anywhere;min-height:1px}
   .ca-rec-body .ca-task>.ca-full,.ca-rec-body .ca-task>.ca-ask,.ca-rec-body .ca-task>form{grid-column:1/-1}
-  .ca-rec-body .ca-task .ca-acts{margin-top:0;justify-content:flex-start;flex-wrap:nowrap}
-  .ca-status{display:inline-block;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--charcoal)}
-  .ca-status.st-done{border-color:#2F7D4F;color:#2F7D4F}
-  .ca-status.st-doing{border-color:var(--gold);background:var(--gold-l)}
+  .ca-rec-body .ca-task>.ca-task-head{grid-column:1;grid-row:1}
+  .ca-rec-body .ca-task>.ca-acts{grid-column:-2/-1;grid-row:1;justify-self:end;margin-top:0;flex-wrap:nowrap}
+  .ca-rec-body .ca-status{display:inline-block;font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--charcoal)}
+  .ca-rec-body .ca-status.st-done{border-color:#2F7D4F;color:#2F7D4F}
+  .ca-rec-body .ca-status.st-doing{border-color:var(--gold);background:var(--gold-l)}
   .ca-rec-body .ca-task .ca-ask-link{font-size:13px;white-space:nowrap}
 }

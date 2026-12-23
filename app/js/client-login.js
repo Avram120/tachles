@@ -1,5 +1,5 @@
 // Client login: email → 6-digit code (Supabase email OTP). Resolves once there is a session.
-import { h } from "./client-views.js?v=18";
+import { h } from "./client-views.js?v=19";
 const CM = globalThis.ClientModel;
 
 function gate(root, ...kids) {

@@ -1,7 +1,7 @@
 // Client area page: session → business → load plan/progress/own tasks → tabs. Every change goes through
 // member RPCs (set_task, add/edit/delete_client_task, send_message); the UI updates first and rolls back on error.
-import { render } from "./client-views.js?v=18";
-import { login, noAccess, chooseBusiness, message } from "./client-login.js?v=18";
+import { render } from "./client-views.js?v=19";
+import { login, noAccess, chooseBusiness, message } from "./client-login.js?v=19";
 const CM = globalThis.ClientModel;
 const BIZ_KEY = "tk.client.biz";
 const store = {

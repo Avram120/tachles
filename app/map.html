@@ -478,17 +478,17 @@ document.addEventListener("keydown",e=>{
 });
 render();
 </script>
-<script src="./js/plan-model.js?v=18"></script><script src="./js/plan-ui.js?v=18"></script><script src="./js/client-view.js?v=18"></script><script src="./js/publish-ui.js?v=18"></script>
+<script src="./js/plan-model.js?v=19"></script><script src="./js/plan-ui.js?v=19"></script><script src="./js/client-view.js?v=19"></script><script src="./js/publish-ui.js?v=19"></script>
 <script type="module">
-import * as db from "./js/db.js?v=18";
+import * as db from "./js/db.js?v=19";
 document.getElementById("bPub").onclick = () => {
   if (window.__sync) PublishUI.open({ db, bid: new URLSearchParams(location.search).get("b"), sync: window.__sync });
 };
 </script>
 
 <script type="module">
-import { requireAdmin, loadDiagnosis, saveDiagnosis, signIn, listPros, listRules } from "./js/db.js?v=18";
-import { createSync, pickStart } from "./js/sync.js?v=18";
+import { requireAdmin, loadDiagnosis, saveDiagnosis, signIn, listPros, listRules } from "./js/db.js?v=19";
+import { createSync, pickStart } from "./js/sync.js?v=19";
 const bid = new URLSearchParams(location.search).get("b");
 const app = document.getElementById("app"), cloud = document.getElementById("cloudMsg");
 const me = await requireAdmin();

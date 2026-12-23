@@ -186,21 +186,25 @@ function recCard(S, A, r, next) {
   const open = S.pick || S.open.has(r.id);
   const p = CM.recProgress(r, S.progress);
   const dn = CM.domainName(S.view, r.domainId);
+  // Only the detail columns that have something in this recommendation are drawn, so the task text gets the room.
+  const has = { firstStep: (t) => !!t.firstStep, pro: (t) => !!(t.pro && (t.pro.name || t.pro.field || t.pro.phone)), due: (t) => !!t.due && !t.meet };
+  const cols = [["צעד ראשון", "firstStep", "minmax(0,2fr)"], ["למי פונים", "pro", "minmax(0,1.2fr)"], ["עד מתי", "due", "84px"]]
+    .filter((c) => r.tasks.some(has[c[1]]));
   return h("article", { class: "ca-card ca-rec" + (open ? " open" : ""), style: "--dc:" + CM.domainColor(S.view, r.domainId) },
     h("button", { class: "ca-rec-head", type: "button", "aria-expanded": open ? "true" : "false", onclick: () => A.toggleRec(r.id) },
       r.meeting ? null : h("span", { class: "ca-num" }, r.num + "."),
       h("span", { class: "ca-rec-title" }, r.title, dn ? h("small", null, dn) : null),
       h("span", { class: "ca-prog" }, p.done + " מתוך " + p.total)),
-    open ? h("div", { class: "ca-rec-body" },
+    open ? h("div", { class: "ca-rec-body", style: "--cols:" + ["minmax(0,3fr)", ...cols.map((c) => c[2]), "auto"].join(" ") },
       r.why ? h("p", { class: "ca-why" }, h("b", null, "למה: "), r.why) : null,
       facts([["חסם", r.blocker], ["משאב", r.resource], ["כלל", r.rule], ["צעד במסע", r.step]].filter((x) => x[1])),
       r.tasks.length ? h("div", { class: "ca-thead", "aria-hidden": "true" },
-        ["מה עושים", "צעד ראשון", "למי פונים", "עד מתי", "סטטוס"].map((x) => h("span", null, x))) : null,
-      h("ol", { class: "ca-tasks" }, r.tasks.map((t, i) => taskRow(S, A, t, i + 1, next && next.taskId === t.id))),
+        ["מה עושים", ...cols.map((c) => c[0]), "סטטוס"].map((x) => h("span", null, x))) : null,
+      h("ol", { class: "ca-tasks" }, r.tasks.map((t, i) => taskRow(S, A, t, i + 1, next && next.taskId === t.id, cols))),
       S.viewOnly || r.meeting ? null : addTask(S, A, r)) : null);
 }
 
-function taskRow(S, A, t, n, isNext) {
+function taskRow(S, A, t, n, isNext, cols) {
   const pr = S.progress.get(t.id) || { status: "todo", week_of: null, reason: null, note: "" };
   const wk = CM.weekStart(new Date()), picked = pr.week_of === wk;
   const pend = S.pending && S.pending.taskId === t.id ? S.pending.kind : null;
@@ -218,9 +222,10 @@ function taskRow(S, A, t, n, isNext) {
       t.milestone ? h("span", { class: "ca-tag ca-wideonly" }, "אבן דרך: " + t.milestone) : null,
       pr.status !== "todo" ? h("span", { class: "ca-tag st" }, STATUS_WORD[pr.status]
         + (pr.status === "postponed" && CM.FEEDBACK.reasons[pr.reason] ? ": " + CM.FEEDBACK.reasons[pr.reason] : "")) : null),
-    h("span", { class: "ca-cell" }, t.firstStep || ""),
-    h("span", { class: "ca-cell" }, proName, proName && proPhone ? " " : null, proPhone ? h("span", { dir: "ltr" }, proPhone) : null),
-    h("span", { class: "ca-cell" }, t.due ? CM.dateText(t.due) : ""),
+    (cols || []).map((c) => h("span", { class: "ca-cell" },
+      c[1] === "firstStep" ? t.firstStep || ""
+        : c[1] === "pro" ? [proName, proName && proPhone ? " " : null, proPhone ? h("span", { dir: "ltr" }, proPhone) : null]
+          : t.due && !t.meet ? CM.dateText(t.due) : "")),
     t.meet ? h("p", { class: "ca-note ca-full" }, "מהפגישה ב-" + ddmm(t.from) + (t.due ? " · עד " + ddmm(t.due) : "")) : null,
     CM.taskDetails(t).map((line) => h("p", { class: "ca-note ca-facts ca-stack" }, line.map(([k, text, ltr]) =>
       h("span", null, h("b", null, k + ": "), text, text && ltr ? " " : null, ltr ? h("span", { dir: "ltr" }, ltr) : null)))),

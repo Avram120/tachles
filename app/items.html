@@ -7,7 +7,7 @@
 <title>פגישות ומסמכים – תכל'ס</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=18">
+<link rel="stylesheet" href="css/app.css?v=19">
 <style>
 .hint{color:var(--muted);font-size:15px;margin:-8px 0 16px}
 .logo-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:18px;font-size:15px}
@@ -57,9 +57,9 @@
 </div>
 <p class="err hidden" id="err"></p>
 <div id="box"><p class="empty">טוען…</p></div></main>
-<script src="js/client-model.js?v=18"></script>
+<script src="js/client-model.js?v=19"></script>
 <script type="module">
-import { requireAdmin, getBusinessName, listItems, addItem, updateItem, uploadDoc, docUrl, deleteItem, listMeetingTasks, saveMeetingTasks, uploadLogo, logoUrl, removeLogo } from "./js/db.js?v=18";
+import { requireAdmin, getBusinessName, listItems, addItem, updateItem, uploadDoc, docUrl, deleteItem, listMeetingTasks, saveMeetingTasks, uploadLogo, logoUrl, removeLogo } from "./js/db.js?v=19";
 const CM = globalThis.ClientModel;
 const MAX_FILE = 10 * 1024 * 1024;
 const bid = new URLSearchParams(location.search).get("b");
