@@ -998,7 +998,7 @@ nav{display:none}
     <input class="hp" type="text" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <label class="check"><input type="checkbox" id="consent"><span>אני רוצה לקבל מתכל׳ס עדכונים, תכנים והצעות במייל. אפשר לבטל בכל עת.</span></label>
     <div class="err" id="err" role="alert"></div>
-    <button class="btn" type="button" id="go">לפתוח את הדלת הראשונה</button>
+    <button class="btn" type="button" id="go">לקבל גישה לאבחון</button>
 </fieldset><p class="legal"><a href="https://gutfarb.co.il/privacy.html" target="_blank" rel="noopener">מדיניות הפרטיות</a></p></dialog>
 <script>const all=s=>Array.from(document.querySelectorAll(s)),one=s=>document.querySelector(s);
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -1219,7 +1219,7 @@ function send(){
  ["name","phone","email"].forEach(function(k){$(k).setAttribute("aria-invalid",k===bad?"true":"false")});
  if(err){$(bad).focus();return}
  busy=true;$("go").textContent="שומרים את הפרטים...";
- var go=function(){location.href="game.html"};
+ var go=function(){location.href="thanks.html"};
  if($("website").value){go();return}
  var data={form:"game-signup",name:name,phone:phone,email:email,consent:$("consent").checked?"כן":"לא",src:(location.search.match(/[?&]src=([\w-]{1,30})/)||[])[1]||""};
  var stop=new AbortController(),timer=setTimeout(function(){stop.abort()},20000);
@@ -1238,5 +1238,5 @@ function send(){
 }
 $("go").addEventListener("click",send);
 ["name","phone","email"].forEach(function(k){$(k).addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();send()}})});
-window.addEventListener("pageshow",function(){busy=false;$("go").textContent="לפתוח את הדלת הראשונה"});
+window.addEventListener("pageshow",function(){busy=false;$("go").textContent="לקבל גישה לאבחון"});
 })();</script></body></html>
