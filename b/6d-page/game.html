@@ -3507,5 +3507,6 @@ else if (complete()) showResult(compute());
 else board();
 })();
 </script>
+<script>/* דלת שנבחרה בדף התודה (?door=0..5): נפתחת כשמגיעים ללוח הדלתות */(function(){var m=location.search.match(/[?&]door=([0-5])/);if(!m)return;var done=false;new MutationObserver(function(_,o){var b=document.querySelector('.doorbtn[data-i="'+m[1]+'"]');if(!b||done)return;done=true;o.disconnect();if(!b.classList.contains('done'))setTimeout(function(){b.click()},900)}).observe(document.documentElement,{childList:true,subtree:true})})();</script>
 </body>
 </html>
