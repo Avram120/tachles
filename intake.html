@@ -74,6 +74,9 @@ textarea { min-height: 130px; resize: vertical; }
 
 <script>
 var ENDPOINT = "https://script.google.com/macros/s/AKfycbyfNqdF4XrlUemWKVc1dCUyYaRAJHCGYlocfxmfi8ynfTGb0HX-zDVBTXCJJVT_FTpltg/exec";
+// קישור אישי מחוזה אבחון: intake.html?c=<מזהה>. בלעדיו אין קוביית הסכם.
+var SIGN_URL = "https://script.google.com/macros/s/AKfycbzG3uCVJygNHZSw-4QSKhFH5InTXnCRL43eEOIK1SOdgGjMnQ6eRGnlvlKyb6YfkuIh0Q/exec";
+var CONTRACT = (/[?&]c=(k[a-f0-9]{32})(&|$)/.exec((window.location && window.location.search) || "") || [])[1];
 var STORE = "tachles_intake_v2";
 var BOOKING = "https://calendar.google.com/calendar/appointments/schedules/AcZssZ0Z8QkDStwgzYPi7FypJwQZTmtDefZPw0qpfch7VmXg7U6czbh9n_4SfCTJ7gET4DgXTbbc8pRI";
 
@@ -183,6 +186,7 @@ function welcome() {
     '<div class="box"><div class="box-h">קביעת פגישת האבחון</div><p>פגישה של שעה וחצי בגוגל מיט. בוחרים זמן נוח, והקישור לפגישה מגיע במייל.</p>' +
     '<a class="link-btn" href="' + BOOKING + '" target="_blank" rel="noopener">לבחירת זמן לפגישה ←</a>' +
     '<p style="margin:14px 0 0">הזמנים לא מתאימים? אפשר לכתוב לי ב<a href="https://wa.me/972532481888?text=' + encodeURIComponent("היי אברהם, הזמנים ביומן לא מתאימים לי, אפשר לתאם מועד אחר?") + '" target="_blank" rel="noopener" style="color:var(--gold-mid)">וואטסאפ</a> או ב<a ' + mailLink("תיאום מועד לפגישת אבחון") + ' style="color:var(--gold-mid)">מייל</a>, ונתאם בנפרד.</p></div>' +
+    (CONTRACT ? '<div class="box"><div class="box-h">ההסכם שלנו</div><p>קוראים וחותמים כאן, מהטלפון או מהמחשב. כדי לפתוח את ההסכם מקלידים את מספר הטלפון שלכם.</p><a class="link-btn" href="' + SIGN_URL + '?t=' + CONTRACT + '" target="_blank" rel="noopener">לקריאה ולחתימה ←</a></div>' : '') +
     '<div class="box"><div class="box-h">תשלום</div><p>לפי מה שסיכמנו בשיחה, בהעברה בנקאית:</p>' +
     '<ul><li>בנק פאג"י (52), סניף 179, חשבון 646393, על שם אברהם גוטפרב</li></ul>' +
     '<p>אשמח לאישור תשלום לפני הפגישה:</p>' +
