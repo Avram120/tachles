@@ -326,7 +326,10 @@ function go(dir) {
   pos = i; save(); render(); window.scrollTo(0, 0);
 }
 
-function fmt(q) {
+// תשובה שמתחילה ב- = + או @ נקראת בגיליון כנוסחה. תו כיוון נסתר בתחילתה שומר אותה כטקסט.
+function safe(v) { return /^\s*[=+\-@]/.test(v) ? "\u200F" + v : v; }
+function fmt(q) { return safe(fmtRaw(q)); }
+function fmtRaw(q) {
   var v = A[q.id]; if (v == null) return "";
   if (q.t === "multi") return v.sel.join(", ") + (v.other ? (v.sel.length ? " | " : "") + v.other : "");
   return String(v);
@@ -337,7 +340,7 @@ function submit() {
   rows.push(["אישורים · תנאי האבחון (נוסח 31.12.2026)", A._ok ? "אושר " + A._ok : (SIGNED ? "לפי הסכם חתום" : CONTRACT ? "לא אומת, לבדוק בגיליון החתימות" : "")]);
   rows.push(["אישורים · הקלטת פגישות", A._rec ? "מסכים " + A._rec : ""]);
   rows.push(["אישורים · עדכונים ופרסומת", A._ads ? "מסכים " + A._ads : ""]);
-  var payload = { form: "intake", name: A.name || "", phone: A.phone || "", email: A.email || "", answers: rows };
+  var payload = { form: "intake", name: safe(A.name || ""), phone: "", email: "", answers: rows };
   nextB.disabled = true; nextB.textContent = "שולח...";
   fetch(ENDPOINT, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })
     .then(finish, finish);
