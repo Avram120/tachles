@@ -249,11 +249,11 @@ function welcome() {
     '<p>החלטתם לעצור רגע, להרים את הראש מהשוטף ולשבת על העסק עצמו. זה צעד שקל לדחות למחר, ואתם עשיתם אותו היום. אני שמח מאוד שאנחנו יוצאים לדרך יחד.</p>' +
     '<p><b>בסוף האבחון מקבלים מפת דרכים ותוכנית עבודה בכתב.</b></p></div>' + sign + terms +
     '<div class="box"><div class="box-h">שאלון היכרות</div><p>עוזר לי להגיע לפגישה כשאני כבר מכיר את העסק. עוברים בין שש דלתות, שש פינות של העסק. רוב השאלות בלחיצה אחת, בערך כ-15 דקות, והתשובות נשמרות בדפדפן. נתון שאין לכם כרגע? סמנו "לא יודעים" או כתבו את זה.</p>' +
-    '<p style="margin:0">בסוף השאלון קובעים את פגישת האבחון.</p>' +
+    '<p style="margin:0">קודם קובעים את פגישת האבחון, ואז ממלאים את השאלון.</p>' +
     '<p class="priv">התשובות משמשות רק להכנה לליווי, ומעובדות גם בעזרת כלי בינה מלאכותית. <a href="privacy.html#intake" target="_blank" rel="noopener">מדיניות הפרטיות</a></p></div>' +
-    '<p class="skip">' + (mustSign ? '<button type="button" id="skipSign">כבר חתמתם? להמשך לשאלון</button><br>' : '') + '<button type="button" id="skipQuiz">כבר מילאתם את השאלון? לקביעת הפגישה</button></p></div>';
+    (mustSign ? '<p class="skip"><button type="button" id="skipSign">כבר חתמתם? להמשך</button></p>' : '') + '</div>';
   nav.style.display = mustSign ? "none" : "";
-  nextB.textContent = resume ? "להמשיך את השאלון" : "למילוי השאלון"; nextB.disabled = false; backB.style.visibility = "hidden"; countEl.textContent = "";
+  step = "welcome"; resumeQuiz = resume && !needOk || resume && !!A._ok; nextB.textContent = resumeQuiz ? "להמשיך את השאלון" : "לקביעת הפגישה"; nextB.disabled = false; backB.style.visibility = "hidden"; countEl.textContent = "";
   if (needOk) {
     nextB.disabled = !A._ok;
     ["ok", "rec", "ads"].forEach(function (id) {
@@ -265,8 +265,7 @@ function welcome() {
       };
     });
   }
-  var a = document.getElementById("skipSign"); if (a) a.onclick = function () { go(1); };
-  var b = document.getElementById("skipQuiz"); if (b) b.onclick = function () { if (needOk && !A._ok) { var t = document.getElementById("ok"); t.parentNode.style.color = "#B3261E"; t.scrollIntoView({ block: "center" }); return; } booking(false); window.scrollTo(0, 0); };
+  var a = document.getElementById("skipSign"); if (a) a.onclick = function () { booking(); };
 }
 
 // לבעל עסק לא מציגים אפשרויות ששייכות לעמותה
@@ -352,26 +351,35 @@ function submit() {
   fetch(ENDPOINT, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })
     .then(finish, finish);
 }
-// המסך שאחרי השאלון: תשלום וקביעת פגישה
-function booking(justSent) {
-  bar.style.width = "100%"; secEl.textContent = ""; nav.style.display = "none";
-  card.innerHTML = '<div class="card done welcome"><div class="hero">' +
-    (justSent ? '<h1>כל הכבוד, ' + esc((A.name || "").split(" ")[0]) + '!</h1><p>התשובות הגיעו אליי, ואני עובר עליהן לפני הפגישה, כדי שנוכל להתחיל ישר ממה שהכי בוער.</p><p><b>נשאר רק לקבוע פגישה.</b></p>' : '<h1>קביעת פגישת האבחון</h1>') + '</div>' +
+// שלב ראשון: קביעת פגישה ותשלום. אחריו השאלון.
+var step = "welcome", resumeQuiz = false;
+function booking() {
+  step = "booking"; pos = -1; secEl.textContent = ""; bar.style.width = "0";
+  card.innerHTML = '<div class="card done welcome">' +
     '<div class="box"><div class="box-h">קביעת פגישת האבחון</div><p>פגישה של שעה וחצי בגוגל מיט. בוחרים זמן נוח, והקישור לפגישה מגיע במייל.</p>' +
     '<a class="link-btn main" href="' + BOOKING + '" target="_blank" rel="noopener">לבחירת זמן לפגישה ←</a>' +
     '<p style="margin:14px 0 0">הזמנים לא מתאימים? אפשר לכתוב לי ב<a href="https://wa.me/972532481888?text=' + encodeURIComponent("היי אברהם, הזמנים ביומן לא מתאימים לי, אפשר לתאם מועד אחר?") + '" target="_blank" rel="noopener" style="color:var(--gold-mid)">וואטסאפ</a> או ב<a ' + mailLink("תיאום מועד לפגישת אבחון") + ' style="color:var(--gold-mid)">מייל</a>, ונתאם בנפרד.</p></div>' +
     '<div class="box"><div class="box-h">תשלום</div><p>לפי מה שסיכמנו בשיחה, בהעברה בנקאית, לפני הפגישה:</p>' +
     '<dl class="bank"><div><dt>בנק</dt><dd>פאג"י (52)</dd></div><div><dt>סניף</dt><dd>179</dd></div><div><dt>חשבון</dt><dd>646393</dd></div><div class="wide"><dt>על שם</dt><dd>אברהם גוטפרב</dd></div></dl></div>' +
+        '<p class="skip">קבעתם? חזרו לכאן והמשיכו לשאלון.</p></div>';
+  nav.style.display = ""; nextB.textContent = "להמשך לשאלון"; nextB.disabled = false; backB.style.visibility = "visible"; countEl.textContent = "";
+  window.scrollTo(0, 0);
+}
+// אחרי שליחת השאלון
+function done() {
+  bar.style.width = "100%"; secEl.textContent = ""; nav.style.display = "none";
+  card.innerHTML = '<div class="card done welcome"><div class="hero"><h1>כל הכבוד, ' + esc((A.name || "").split(" ")[0]) + '!</h1><p>התשובות הגיעו אליי, ואני עובר עליהן לפני הפגישה, כדי שנוכל להתחיל ישר ממה שהכי בוער.</p></div>' +
+    '<p class="skip">עוד לא קבעתם פגישה? <a href="' + BOOKING + '" target="_blank" rel="noopener">לבחירת זמן</a></p>' +
     '<p class="skip">בואו נדבר תכל\'ס.<br>אברהם גוטפרב</p></div>';
 }
 function finish() {
   try { localStorage.removeItem(STORE); } catch (e) {}
-  booking(true); window.scrollTo(0, 0);
+  done(); window.scrollTo(0, 0);
 }
 
-nextB.onclick = function () { go(1); };
-backB.onclick = function () { if (pos >= 0) { collect(); } go(-1); };
-if (SIGNED) go(1); else welcome();
+nextB.onclick = function () { if (step === "welcome" && !resumeQuiz) { booking(); return; } step = "quiz"; go(1); };
+backB.onclick = function () { if (step === "booking") { welcome(); return; } if (pos >= 0) { collect(); } go(-1); };
+if (SIGNED) booking(); else welcome();
 </script>
 </body>
 </html>
