@@ -220,6 +220,9 @@ function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&
 
 var SIGNED = /[?&]signed=1(&|$)/.test((window.location && window.location.search) || "");
 
+// המחיר נקבע לכל לקוח בקישור: ?p=800
+var PRICE = (/[?&]p=(\d{2,6})(&|$)/.exec((window.location && window.location.search) || "") || [])[1];
+var PRICE_TXT = PRICE ? Number(PRICE).toLocaleString("he-IL") + " ₪" : "";
 function welcome() {
   pos = -1; secEl.textContent = ""; bar.style.width = "0";
   var resume = Object.keys(A).some(function (k) { return k.charAt(0) !== "_"; }), mustSign = CONTRACT && !SIGNED;
@@ -227,7 +230,7 @@ function welcome() {
   var tick = function (id, text) { return '<label class="tick"><input type="checkbox" id="' + id + '"' + (A["_" + id] ? " checked" : "") + '><span>' + text + '</span></label>'; };
   var terms = !needOk ? '' : '<div class="box"><div class="box-h">לפני שמתחילים</div><ul class="terms">' +
     '<li>האבחון כולל שתי פגישות, ובסופן מפת דרכים ותוכנית עבודה בכתב.</li>' +
-    '<li>התשלום לפי מה שסיכמנו, מלא לפני הפגישה הראשונה.</li>' +
+    '<li>' + (PRICE ? "התשלום: <b>" + PRICE_TXT + "</b>" : "התשלום לפי מה שסיכמנו") + ', מלא לפני הפגישה הראשונה.</li>' +
     '<li>ביטול 24 שעות או יותר לפני הפגישה הראשונה: החזר מלא. בפחות מ-24 שעות או אי הגעה: החזר בניכוי 20%. אחרי הפגישה הראשונה: החזר של 50%. אחרי השנייה אין החזר.</li>' +
     '<li>ההחלטות והתוצאות בעסק באחריותכם, ואין התחייבות לתוצאה עסקית.</li>' +
     '<li>המידע נשמר בסוד, לפי <a href="privacy.html#intake" target="_blank" rel="noopener">מדיניות הפרטיות</a>.</li></ul>' +
@@ -353,7 +356,7 @@ function booking() {
     '<div class="box"><div class="box-h">קביעת פגישת האבחון</div><p>פגישה של שעה וחצי בגוגל מיט. בוחרים זמן נוח, והקישור לפגישה מגיע במייל.</p>' +
     '<a class="link-btn main" href="' + BOOKING + '" target="_blank" rel="noopener">לבחירת זמן לפגישה ←</a>' +
     '<p style="margin:14px 0 0">הזמנים לא מתאימים? אפשר לכתוב לי ב<a href="https://wa.me/972532481888?text=' + encodeURIComponent("היי אברהם, הזמנים ביומן לא מתאימים לי, אפשר לתאם מועד אחר?") + '" target="_blank" rel="noopener" style="color:var(--gold-mid)">וואטסאפ</a> או ב<a ' + mailLink("תיאום מועד לפגישת אבחון") + ' style="color:var(--gold-mid)">מייל</a>, ונתאם בנפרד.</p></div>' +
-    '<div class="box"><div class="box-h">תשלום</div><p>לפי מה שסיכמנו בשיחה, בהעברה בנקאית, לפני הפגישה:</p>' +
+    '<div class="box"><div class="box-h">תשלום</div><p>' + (PRICE ? "לתשלום: <b>" + PRICE_TXT + "</b>" : "לפי מה שסיכמנו בשיחה") + ', בהעברה בנקאית, לפני הפגישה:</p>' +
     '<dl class="bank"><div><dt>בנק</dt><dd>פאג"י (52)</dd></div><div><dt>סניף</dt><dd>179</dd></div><div><dt>חשבון</dt><dd>646393</dd></div><div class="wide"><dt>על שם</dt><dd>אברהם גוטפרב</dd></div></dl></div>' +
         '<p class="skip">קבעתם? חזרו לכאן והמשיכו לשאלון.</p></div>';
   nav.style.display = ""; nextB.textContent = "להמשך לשאלון"; nextB.disabled = false; backB.style.visibility = "visible"; countEl.textContent = "";
