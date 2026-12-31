@@ -64,6 +64,31 @@ textarea { min-height: 130px; resize: vertical; }
 .link-btn { margin-top: 4px; }
 .done .big { font-size: 56px; margin-bottom: 10px; color: var(--gold-light); }
 @media (max-width: 480px) { .scale { grid-template-columns: repeat(5, 1fr); } .opt { font-size: 16px; } }
+
+/* מסך הפתיחה */
+.welcome .hero { position: relative; overflow: hidden; background: #161615; color: #F5F0E6; border-radius: 20px; padding: 34px 30px 26px; margin-bottom: 30px; border-bottom: 4px solid #C9974A; box-shadow: 0 18px 40px -22px rgba(22,22,21,.55); }
+.welcome .hero::after { content: ""; position: absolute; left: -10px; top: 14px; width: 150px; height: 70px; opacity: .22; pointer-events: none; background: #EBCB85; clip-path: polygon(0 8%, 22% 0, 17% 9%, 45% 74%, 62% 8%, 82% 82%, 100% 82%, 100% 94%, 76% 94%, 62% 40%, 46% 100%, 9% 14%, 3% 24%); }
+.welcome .hero .kicker { color: #DEB267; }
+.welcome .hero h1 { font-size: clamp(28px, 6vw, 42px); }
+.welcome .hero p { color: #E6DFD2; }
+.welcome .hero p:last-child { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid #3B3934; font-size: 17px; }
+.welcome .hero b { color: #EBCB85; font-size: 20px; display: block; margin-bottom: 4px; line-height: 1.45; }
+.welcome .box { position: relative; margin: 0 0 16px; margin-inline-start: 52px; border-radius: 16px; padding: 22px 22px 22px; box-shadow: 0 10px 26px -20px rgba(90,60,20,.45); animation: in .5s ease both; }
+.welcome .box:nth-of-type(3) { animation-delay: .08s; } .welcome .box:nth-of-type(4) { animation-delay: .16s; } .welcome .box:nth-of-type(5) { animation-delay: .24s; }
+.welcome .box-h { color: var(--text); font-size: 21px; margin-bottom: 8px; }
+.welcome .num { position: absolute; inset-inline-start: -52px; top: 18px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #161615; color: #EBCB85; border: 2px solid #C9974A; font-weight: 900; font-size: 18px; z-index: 1; }
+.welcome .box:not(:last-child)::before { content: ""; position: absolute; inset-inline-start: -34px; top: 56px; bottom: -34px; width: 2px; background: linear-gradient(#C9974A, #E2D9C8); }
+.welcome .link-btn { padding: 12px 20px; }
+.welcome .link-btn.main { background: var(--cta); border-color: var(--cta); color: var(--cta-text); }
+.welcome .link-btn.main:hover { background: #EBCB85; }
+.bank { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin: 12px 0 16px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.bank > div { background: #FBF8F1; padding: 10px 12px; }
+.bank .wide { grid-column: 1 / -1; }
+.bank dt { font-size: 13px; color: var(--text-2); }
+.bank dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; }
+.welcome .priv { font-size: 14px; color: var(--text-2); margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.welcome .priv a { color: var(--gold-mid); }
+@media (max-width: 520px) { .welcome .hero { padding: 26px 20px 20px; } .welcome .box { margin-inline-start: 0; padding: 20px 16px; } .welcome .box::before { display: none; } .welcome .num { position: static; display: inline-grid; width: 30px; height: 30px; font-size: 15px; margin-inline-end: 10px; vertical-align: middle; } .welcome .link-btn { display: block; text-align: center; margin-top: 8px; } }
 </style>
 </head>
 <body>
@@ -176,23 +201,24 @@ var bar = document.getElementById("bar"), secEl = document.getElementById("sec")
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
 function welcome() {
-  var n = 0; function step() { return (++n) + '. '; }
+  var n = 0; function step() { return '<span class="num">' + (++n) + '</span>'; }
   pos = -1; secEl.textContent = ""; bar.style.width = "0";
   var resume = Object.keys(A).length > 0;
-  card.innerHTML = '<div class="card intro"><div class="kicker">ברוך הבא לתכל\'ס</div><h1>מזל טוב! נראה שעשיתם את הצעד הנכון</h1>' +
+  card.innerHTML = '<div class="card intro welcome"><div class="hero"><div class="kicker">ברוך הבא לתכל\'ס</div><h1>מזל טוב! נראה שעשיתם את הצעד הנכון</h1>' +
     '<p>החלטתם לעצור רגע, להרים את הראש מהשוטף ולשבת על העסק עצמו. זה צעד שקל לדחות למחר, ואתם עשיתם אותו היום. אני שמח מאוד שאנחנו יוצאים לדרך יחד.</p>' +
-    '<p><b>בסוף האבחון מקבלים מפת דרכים ותוכנית עבודה בכתב.</b> כך מגיעים לשם:</p>' +
-    (CONTRACT ? '<div class="box"><div class="box-h">' + step() + 'ההסכם שלנו</div><p>קוראים וחותמים כאן, מהטלפון או מהמחשב. כדי לפתוח את ההסכם מקלידים את מספר הטלפון שלכם.</p><a class="link-btn" href="' + SIGN_URL + '?t=' + CONTRACT + '" target="_blank" rel="noopener">לקריאה ולחתימה ←</a></div>' : '') +
+    '<p><b>בסוף האבחון מקבלים מפת דרכים ותוכנית עבודה בכתב.</b> כך מגיעים לשם:</p></div>' +
+    (CONTRACT ? '<div class="box"><div class="box-h">' + step() + 'ההסכם שלנו</div><p>קוראים וחותמים כאן, מהטלפון או מהמחשב. כדי לפתוח את ההסכם מקלידים את מספר הטלפון שלכם.</p><a class="link-btn main" href="' + SIGN_URL + '?t=' + CONTRACT + '" target="_blank" rel="noopener">לקריאה ולחתימה ←</a></div>' : '') +
     '<div class="box"><div class="box-h">' + step() + 'תשלום</div><p>לפי מה שסיכמנו בשיחה, בהעברה בנקאית:</p>' +
-    '<ul><li>בנק פאג"י (52), סניף 179, חשבון 646393, על שם אברהם גוטפרב</li></ul>' +
+    '<dl class="bank"><div><dt>בנק</dt><dd>פאג"י (52)</dd></div><div><dt>סניף</dt><dd>179</dd></div><div><dt>חשבון</dt><dd>646393</dd></div><div class="wide"><dt>על שם</dt><dd>אברהם גוטפרב</dd></div></dl>' +
     '<p>אשמח לאישור תשלום לפני הפגישה:</p>' +
     '<a class="link-btn" href="https://wa.me/972532481888?text=' + encodeURIComponent("היי אברהם, מצרף אישור תשלום על פגישת האבחון") + '" target="_blank" rel="noopener">שליחת אישור בוואטסאפ</a> ' +
     '<a class="link-btn" ' + mailLink("אישור תשלום - פגישת אבחון") + '>שליחת אישור במייל</a></div>' +
     '<div class="box"><div class="box-h">' + step() + 'קביעת פגישת האבחון</div><p>פגישה של שעה וחצי בגוגל מיט. בוחרים זמן נוח, והקישור לפגישה מגיע במייל.</p>' +
-    '<a class="link-btn" href="' + BOOKING + '" target="_blank" rel="noopener">לבחירת זמן לפגישה ←</a>' +
+    '<a class="link-btn main" href="' + BOOKING + '" target="_blank" rel="noopener">לבחירת זמן לפגישה ←</a>' +
     '<p style="margin:14px 0 0">הזמנים לא מתאימים? אפשר לכתוב לי ב<a href="https://wa.me/972532481888?text=' + encodeURIComponent("היי אברהם, הזמנים ביומן לא מתאימים לי, אפשר לתאם מועד אחר?") + '" target="_blank" rel="noopener" style="color:var(--gold-mid)">וואטסאפ</a> או ב<a ' + mailLink("תיאום מועד לפגישת אבחון") + ' style="color:var(--gold-mid)">מייל</a>, ונתאם בנפרד.</p></div>' +
     '<div class="box"><div class="box-h">' + step() + 'שאלון היכרות</div><p>עד יום לפני הפגישה. כך אני מגיע כשאני כבר מכיר את העסק: מה יש, מה עוצר, ולאן רוצים להגיע.</p>' +
-    '<p style="margin:0">עוברים בין שש דלתות, שש פינות של העסק. רוב השאלות בלחיצה אחת, בערך 15–20 דקות, והתשובות נשמרות בדפדפן. נתון שאין לכם כרגע? סמנו "לא יודעים" או כתבו את זה.</p></div></div>';
+    '<p style="margin:0">עוברים בין שש דלתות, שש פינות של העסק. רוב השאלות בלחיצה אחת, בערך 15–20 דקות, והתשובות נשמרות בדפדפן. נתון שאין לכם כרגע? סמנו "לא יודעים" או כתבו את זה.</p>' +
+    '<p class="priv">התשובות נשארות ביני לביניכם ומשמשות רק להכנה לליווי. <a href="privacy.html#intake" target="_blank" rel="noopener">מדיניות הפרטיות</a></p></div></div>';
   nextB.textContent = resume ? "להמשיך את השאלון" : "למילוי השאלון"; nextB.disabled = false; backB.style.visibility = "hidden"; countEl.textContent = "";
 }
 
