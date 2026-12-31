@@ -95,6 +95,9 @@ textarea { min-height: 130px; resize: vertical; }
 .done.welcome .hero { text-align: center; }
 .skip { text-align: center; color: var(--text-2); font-size: 15px; line-height: 2; }
 .skip button { background: none; border: 0; color: var(--gold-mid); font: 500 15px var(--font); text-decoration: underline; cursor: pointer; }
+.terms { margin: 0 0 14px; padding: 0 18px 0 0; } .terms li { margin-bottom: 6px; }
+.tick { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; cursor: pointer; }
+.tick input { width: 20px; height: 20px; flex: none; margin-top: 3px; accent-color: #A9772F; }
 </style>
 </head>
 <body>
@@ -180,18 +183,40 @@ var SIGNED = /[?&]signed=1(&|$)/.test((window.location && window.location.search
 
 function welcome() {
   pos = -1; secEl.textContent = ""; bar.style.width = "0";
-  var resume = Object.keys(A).length > 0, mustSign = CONTRACT && !SIGNED;
+  var resume = Object.keys(A).some(function (k) { return k.charAt(0) !== "_"; }), mustSign = CONTRACT && !SIGNED;
+  var needOk = !CONTRACT && !SIGNED;
+  var tick = function (id, text) { return '<label class="tick"><input type="checkbox" id="' + id + '"' + (A["_" + id] ? " checked" : "") + '><span>' + text + '</span></label>'; };
+  var terms = !needOk ? '' : '<div class="box"><div class="box-h">לפני שמתחילים</div><ul class="terms">' +
+    '<li>האבחון כולל שתי פגישות, ובסופן מפת דרכים ותוכנית עבודה בכתב.</li>' +
+    '<li>התשלום לפי מה שסיכמנו, מלא לפני הפגישה הראשונה.</li>' +
+    '<li>ביטול 24 שעות או יותר לפני הפגישה הראשונה: החזר מלא. בפחות מ-24 שעות או אי הגעה: החזר בניכוי 20%. אחרי הפגישה הראשונה: החזר של 50%. אחרי השנייה אין החזר.</li>' +
+    '<li>ההחלטות והתוצאות בעסק באחריותכם, ואין התחייבות לתוצאה עסקית.</li>' +
+    '<li>המידע נשמר בסוד, לפי <a href="privacy.html#intake" target="_blank" rel="noopener">מדיניות הפרטיות</a>.</li></ul>' +
+    tick("ok", "<b>קראתי ואני מאשר/ת את התנאים</b>") +
+    tick("rec", "אני מסכים/ה להקלטת הפגישות לצורך סיכום (לא חובה)") +
+    tick("ads", "אני מסכים/ה לקבל מתכל'ס עדכונים ודברי פרסומת במייל ובוואטסאפ, ואפשר להסיר בכל עת (לא חובה)") + '</div>';
   var sign = !CONTRACT ? '' : SIGNED ? '<div class="box"><div class="box-h">ההסכם נחתם ✔</div><p style="margin:0">אפשר להמשיך לשאלון.</p></div>' :
     '<div class="box"><div class="box-h">מתחילים בהסכם</div><p>קוראים וחותמים כאן, מהטלפון או מהמחשב. כדי לפתוח את ההסכם מקלידים את מספר הטלפון שלכם. אחרי החתימה עוברים לשאלון.</p><a class="link-btn main" href="' + SIGN_URL + '?t=' + CONTRACT + '" target="_top">לקריאה ולחתימה ←</a></div>';
   card.innerHTML = '<div class="card intro welcome"><div class="hero"><div class="kicker">ברוכים הבאים לתכל\'ס</div><h1>מזל טוב! נראה שעשיתם את הצעד הנכון</h1>' +
     '<p>החלטתם לעצור רגע, להרים את הראש מהשוטף ולשבת על העסק עצמו. זה צעד שקל לדחות למחר, ואתם עשיתם אותו היום. אני שמח מאוד שאנחנו יוצאים לדרך יחד.</p>' +
-    '<p><b>בסוף האבחון מקבלים מפת דרכים ותוכנית עבודה בכתב.</b></p></div>' + sign +
+    '<p><b>בסוף האבחון מקבלים מפת דרכים ותוכנית עבודה בכתב.</b></p></div>' + sign + terms +
     '<div class="box"><div class="box-h">שאלון היכרות</div><p>עוזר לי להגיע לפגישה כשאני כבר מכיר את העסק. עוברים בין שש דלתות, שש פינות של העסק. רוב השאלות בלחיצה אחת, בערך כ-7 דקות, והתשובות נשמרות בדפדפן. נתון שאין לכם כרגע? סמנו "לא יודעים" או כתבו את זה.</p>' +
     '<p style="margin:0">בסוף השאלון קובעים את פגישת האבחון.</p>' +
     '<p class="priv">התשובות נשארות ביני לביניכם ומשמשות רק להכנה לליווי. <a href="privacy.html#intake" target="_blank" rel="noopener">מדיניות הפרטיות</a></p></div>' +
     '<p class="skip">' + (mustSign ? '<button type="button" id="skipSign">כבר חתמתם? להמשך לשאלון</button><br>' : '') + '<button type="button" id="skipQuiz">כבר מילאתם את השאלון? לקביעת הפגישה</button></p></div>';
   nav.style.display = mustSign ? "none" : "";
   nextB.textContent = resume ? "להמשיך את השאלון" : "למילוי השאלון"; nextB.disabled = false; backB.style.visibility = "hidden"; countEl.textContent = "";
+  if (needOk) {
+    nextB.disabled = !A._ok;
+    ["ok", "rec", "ads"].forEach(function (id) {
+      var el = document.getElementById(id); if (!el) return;
+      el.onchange = function () {
+        if (el.checked) A["_" + id] = new Date().toLocaleDateString("he-IL"); else delete A["_" + id];
+        if (id === "ok") nextB.disabled = !el.checked;
+        save();
+      };
+    });
+  }
   var a = document.getElementById("skipSign"); if (a) a.onclick = function () { go(1); };
   var b = document.getElementById("skipQuiz"); if (b) b.onclick = function () { booking(false); window.scrollTo(0, 0); };
 }
@@ -269,6 +294,9 @@ function fmt(q) {
 
 function submit() {
   var rows = []; Q.forEach(function (q, i) { if (!q.intro) rows.push([S[q.si].sec + " · " + q.label, visible(i) ? fmt(q) : ""]); });
+  rows.push(["אישורים · תנאי האבחון (נוסח 31.12.2026)", A._ok ? "אושר " + A._ok : (CONTRACT ? "לפי הסכם חתום" : "")]);
+  rows.push(["אישורים · הקלטת פגישות", A._rec ? "מסכים " + A._rec : ""]);
+  rows.push(["אישורים · עדכונים ופרסומת", A._ads ? "מסכים " + A._ads : ""]);
   var payload = { form: "intake", name: A.name || "", phone: A.phone || "", email: A.email || "", answers: rows };
   nextB.disabled = true; nextB.textContent = "שולח...";
   fetch(ENDPOINT, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })
