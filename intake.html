@@ -76,6 +76,12 @@ var ENDPOINT = "https://script.google.com/macros/s/AKfycbyfNqdF4XrlUemWKVc1dCUyY
 var STORE = "tachles_intake_v1";
 var BOOKING = "https://calendar.google.com/calendar/appointments/schedules/AcZssZ0Z8QkDStwgzYPi7FypJwQZTmtDefZPw0qpfch7VmXg7U6czbh9n_4SfCTJ7gET4DgXTbbc8pRI";
 
+// במחשב: פותח ישר חלון כתיבה ב-Gmail, בלי לבחור תוכנה. בטלפון: אפליקציית המייל.
+function mailLink(subject) {
+  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) return 'href="mailto:t0548412271@gmail.com?subject=' + encodeURIComponent(subject) + '"';
+  return 'href="https://mail.google.com/mail/?view=cm&fs=1&to=t0548412271@gmail.com&su=' + encodeURIComponent(subject) + '" target="_blank" rel="noopener"';
+}
+
 // type: text | tel | email | long | one | multi | scale. opt: optional. show: function(answers) -> bool
 var S = [
  { sec: "רקע", intro: "נתחיל בהיכרות קצרה עם העסק. שאלות קלות, כדי להיכנס למים." , q: [
@@ -174,12 +180,12 @@ function welcome() {
     '<p style="color:var(--text-2);font-size:15px">התשובות נשארות ביני לבינך ומשמשות רק להכנה לליווי. <a href="privacy.html#intake" target="_blank" rel="noopener" style="color:var(--gold-mid)">מדיניות הפרטיות</a></p>' +
     '<div class="box"><div class="box-h">קביעת פגישת האבחון</div><p>פגישה של שעה וחצי בגוגל מיט. בוחרים זמן נוח, והקישור לפגישה מגיע במייל.</p>' +
     '<a class="link-btn" href="' + BOOKING + '" target="_blank" rel="noopener">לבחירת זמן לפגישה ←</a>' +
-    '<p style="margin:14px 0 0">הזמנים לא מתאימים? אפשר לכתוב לי ב<a href="https://wa.me/972532481888?text=' + encodeURIComponent("היי אברהם, הזמנים ביומן לא מתאימים לי, אפשר לתאם מועד אחר?") + '" target="_blank" rel="noopener" style="color:var(--gold-mid)">וואטסאפ</a> או ב<a href="mailto:t0548412271@gmail.com?subject=' + encodeURIComponent("תיאום מועד לפגישת אבחון") + '" style="color:var(--gold-mid)">מייל</a>, ונתאם בנפרד.</p></div>' +
+    '<p style="margin:14px 0 0">הזמנים לא מתאימים? אפשר לכתוב לי ב<a href="https://wa.me/972532481888?text=' + encodeURIComponent("היי אברהם, הזמנים ביומן לא מתאימים לי, אפשר לתאם מועד אחר?") + '" target="_blank" rel="noopener" style="color:var(--gold-mid)">וואטסאפ</a> או ב<a ' + mailLink("תיאום מועד לפגישת אבחון") + ' style="color:var(--gold-mid)">מייל</a>, ונתאם בנפרד.</p></div>' +
     '<div class="box"><div class="box-h">תשלום</div><p>לפי מה שסיכמנו בשיחה, בהעברה בנקאית:</p>' +
     '<ul><li>בנק פאג"י (52), סניף 179, חשבון 646393, על שם אברהם גוטפרב</li></ul>' +
     '<p>אשמח לאישור תשלום לפני הפגישה:</p>' +
     '<a class="link-btn" href="https://wa.me/972532481888?text=' + encodeURIComponent("היי אברהם, מצרף אישור תשלום על פגישת האבחון") + '" target="_blank" rel="noopener">שליחת אישור בוואטסאפ</a> ' +
-    '<a class="link-btn" href="mailto:t0548412271@gmail.com?subject=' + encodeURIComponent("אישור תשלום - פגישת אבחון") + '">שליחת אישור במייל</a></div></div>';
+    '<a class="link-btn" ' + mailLink("אישור תשלום - פגישת אבחון") + '>שליחת אישור במייל</a></div></div>';
   nextB.textContent = resume ? "להמשיך מאיפה שעצרתי" : "מתחילים"; nextB.disabled = false; backB.style.visibility = "hidden"; countEl.textContent = "";
 }
 
