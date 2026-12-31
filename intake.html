@@ -176,23 +176,24 @@ var bar = document.getElementById("bar"), secEl = document.getElementById("sec")
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
 function welcome() {
+  var n = 0; function step() { return (++n) + '. '; }
   pos = -1; secEl.textContent = ""; bar.style.width = "0";
   var resume = Object.keys(A).length > 0;
   card.innerHTML = '<div class="card intro"><div class="kicker">ברוך הבא לתכל\'ס</div><h1>מזל טוב! נראה שעשיתם את הצעד הנכון</h1>' +
     '<p>החלטתם לעצור רגע, להרים את הראש מהשוטף ולשבת על העסק עצמו. זה צעד שקל לדחות למחר, ואתם עשיתם אותו היום. אני שמח מאוד שאנחנו יוצאים לדרך יחד.</p>' +
-    '<p>השאלון עוזר לי להגיע לפגישה הראשונה כשאני כבר מכיר את העסק שלכם: מה יש, מה עוצר, ולאן אתם רוצים להגיע.</p>' +
-    '<p>עוברים בין שש דלתות, שש פינות של העסק, ובסוף מסמנים לאן רוצים להגיע. רוב השאלות בלחיצה אחת, בערך 15–20 דקות. התשובות נשמרות בדפדפן, אז אפשר לעצור ולחזור.</p>' +
-    '<p style="color:var(--text-2);font-size:15px">התשובות נשארות ביני לביניכם ומשמשות רק להכנה לליווי. <a href="privacy.html#intake" target="_blank" rel="noopener" style="color:var(--gold-mid)">מדיניות הפרטיות</a></p>' +
-    '<div class="box"><div class="box-h">קביעת פגישת האבחון</div><p>פגישה של שעה וחצי בגוגל מיט. בוחרים זמן נוח, והקישור לפגישה מגיע במייל.</p>' +
-    '<a class="link-btn" href="' + BOOKING + '" target="_blank" rel="noopener">לבחירת זמן לפגישה ←</a>' +
-    '<p style="margin:14px 0 0">הזמנים לא מתאימים? אפשר לכתוב לי ב<a href="https://wa.me/972532481888?text=' + encodeURIComponent("היי אברהם, הזמנים ביומן לא מתאימים לי, אפשר לתאם מועד אחר?") + '" target="_blank" rel="noopener" style="color:var(--gold-mid)">וואטסאפ</a> או ב<a ' + mailLink("תיאום מועד לפגישת אבחון") + ' style="color:var(--gold-mid)">מייל</a>, ונתאם בנפרד.</p></div>' +
-    (CONTRACT ? '<div class="box"><div class="box-h">ההסכם שלנו</div><p>קוראים וחותמים כאן, מהטלפון או מהמחשב. כדי לפתוח את ההסכם מקלידים את מספר הטלפון שלכם.</p><a class="link-btn" href="' + SIGN_URL + '?t=' + CONTRACT + '" target="_blank" rel="noopener">לקריאה ולחתימה ←</a></div>' : '') +
-    '<div class="box"><div class="box-h">תשלום</div><p>לפי מה שסיכמנו בשיחה, בהעברה בנקאית:</p>' +
+    '<p><b>בסוף האבחון מקבלים מפת דרכים ותוכנית עבודה בכתב.</b> כך מגיעים לשם:</p>' +
+    (CONTRACT ? '<div class="box"><div class="box-h">' + step() + 'ההסכם שלנו</div><p>קוראים וחותמים כאן, מהטלפון או מהמחשב. כדי לפתוח את ההסכם מקלידים את מספר הטלפון שלכם.</p><a class="link-btn" href="' + SIGN_URL + '?t=' + CONTRACT + '" target="_blank" rel="noopener">לקריאה ולחתימה ←</a></div>' : '') +
+    '<div class="box"><div class="box-h">' + step() + 'תשלום</div><p>לפי מה שסיכמנו בשיחה, בהעברה בנקאית:</p>' +
     '<ul><li>בנק פאג"י (52), סניף 179, חשבון 646393, על שם אברהם גוטפרב</li></ul>' +
     '<p>אשמח לאישור תשלום לפני הפגישה:</p>' +
     '<a class="link-btn" href="https://wa.me/972532481888?text=' + encodeURIComponent("היי אברהם, מצרף אישור תשלום על פגישת האבחון") + '" target="_blank" rel="noopener">שליחת אישור בוואטסאפ</a> ' +
-    '<a class="link-btn" ' + mailLink("אישור תשלום - פגישת אבחון") + '>שליחת אישור במייל</a></div></div>';
-  nextB.textContent = resume ? "להמשיך מאיפה שעצרתי" : "מתחילים"; nextB.disabled = false; backB.style.visibility = "hidden"; countEl.textContent = "";
+    '<a class="link-btn" ' + mailLink("אישור תשלום - פגישת אבחון") + '>שליחת אישור במייל</a></div>' +
+    '<div class="box"><div class="box-h">' + step() + 'קביעת פגישת האבחון</div><p>פגישה של שעה וחצי בגוגל מיט. בוחרים זמן נוח, והקישור לפגישה מגיע במייל.</p>' +
+    '<a class="link-btn" href="' + BOOKING + '" target="_blank" rel="noopener">לבחירת זמן לפגישה ←</a>' +
+    '<p style="margin:14px 0 0">הזמנים לא מתאימים? אפשר לכתוב לי ב<a href="https://wa.me/972532481888?text=' + encodeURIComponent("היי אברהם, הזמנים ביומן לא מתאימים לי, אפשר לתאם מועד אחר?") + '" target="_blank" rel="noopener" style="color:var(--gold-mid)">וואטסאפ</a> או ב<a ' + mailLink("תיאום מועד לפגישת אבחון") + ' style="color:var(--gold-mid)">מייל</a>, ונתאם בנפרד.</p></div>' +
+    '<div class="box"><div class="box-h">' + step() + 'שאלון היכרות</div><p>עד יום לפני הפגישה. כך אני מגיע כשאני כבר מכיר את העסק: מה יש, מה עוצר, ולאן רוצים להגיע.</p>' +
+    '<p style="margin:0">עוברים בין שש דלתות, שש פינות של העסק. רוב השאלות בלחיצה אחת, בערך 15–20 דקות, והתשובות נשמרות בדפדפן. נתון שאין לכם כרגע? סמנו "לא יודעים" או כתבו את זה.</p></div></div>';
+  nextB.textContent = resume ? "להמשיך את השאלון" : "למילוי השאלון"; nextB.disabled = false; backB.style.visibility = "hidden"; countEl.textContent = "";
 }
 
 function render() {
