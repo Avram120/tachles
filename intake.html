@@ -220,8 +220,8 @@ function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&
 
 var SIGNED = /[?&]signed=1(&|$)/.test((window.location && window.location.search) || "");
 
-// המחיר נקבע לכל לקוח בקישור: ?p=800
-var PRICE = (/[?&]p=(\d{2,6})(&|$)/.exec((window.location && window.location.search) || "") || [])[1];
+// המחיר נקבע לכל לקוח בקוד שבקישור (?s=...), כדי שהסכום לא ייראה בקישור עצמו: (מחיר*7+3) בבסיס 36
+var PRICE = (function () { var m = /[?&]s=([0-9a-z]{2,6})(&|$)/.exec((window.location && window.location.search) || ""); var n = m ? (parseInt(m[1], 36) - 3) / 7 : 0; return n > 0 && n % 1 === 0 ? n : 0; })();
 var PRICE_TXT = PRICE ? Number(PRICE).toLocaleString("he-IL") + " ₪" : "";
 function welcome() {
   pos = -1; secEl.textContent = ""; bar.style.width = "0";
