@@ -127,7 +127,7 @@ function active(a) { return !idea(a); }
 function solo(a) { return active(a) && a.team === "רק אני"; }
 function team(a) { return active(a) && !!a.team && a.team !== "רק אני"; }
 var S = [
- { sec: "היכרות", intro: "נתחיל בכמה שאלות קלות. בכל השאלון, \"העסק\" הוא גם ארגון, מוסד או עמותה.", q: [
+ { sec: "היכרות", intro: "נתחיל בכמה שאלות קלות.", q: [
   { id: "name", t: "text", label: "שם מלא" },
   { id: "phone", t: "tel", label: "טלפון" },
   { id: "email", t: "email", label: "מייל" },
